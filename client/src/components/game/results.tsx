@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Trophy, RefreshCcw, Home, CheckCircle2, XCircle } from "lucide-react";
 import confetti from "canvas-confetti";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 interface ResultsProps {
   score: number;
@@ -15,7 +15,34 @@ interface ResultsProps {
   onHome: () => void;
 }
 
+interface LeaderboardEntry {
+  outlineName: string;
+  score: number;
+  date: string;
+}
+
 export function Results({ score, results, nodes, onRestart, onHome }: ResultsProps) {
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("memo_flow_leaderboard");
+    const existing: LeaderboardEntry[] = saved ? JSON.parse(saved) : [];
+    
+    const outlineName = nodes[0]?.isTitle ? nodes[0].text : "Untitled Outline";
+    const newEntry: LeaderboardEntry = {
+      outlineName,
+      score,
+      date: new Date().toLocaleDateString()
+    };
+    
+    const updated = [...existing, newEntry]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+      
+    localStorage.setItem("memo_flow_leaderboard", JSON.stringify(updated));
+    setLeaderboard(updated);
+  }, [score, nodes]);
+
   useEffect(() => {
     // Big confetti on mount
     const duration = 3000;
@@ -53,6 +80,22 @@ export function Results({ score, results, nodes, onRestart, onHome }: ResultsPro
           <Trophy className="w-12 h-12 text-primary" />
         </div>
         <h1 className="text-4xl font-bold font-mono text-foreground">MISSION_COMPLETE</h1>
+        
+        {/* Leaderboard Section */}
+        <div className="mt-6 mb-8 bg-card/30 p-4 rounded-lg border border-primary/20 backdrop-blur-sm max-w-md mx-auto">
+          <h3 className="text-xs font-mono text-primary mb-3 uppercase tracking-widest">Global_High_Scores</h3>
+          <div className="space-y-2">
+            {leaderboard?.map((entry, i) => (
+              <div key={i} className="flex justify-between items-center text-sm font-mono border-b border-white/5 pb-1">
+                <span className="text-muted-foreground truncate max-w-[180px] text-left">
+                  {i + 1}. {entry.outlineName}
+                </span>
+                <span className="text-primary font-bold">{entry.score.toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="flex gap-8 justify-center mt-4">
           <div className="text-center">
             <p className="text-xs text-muted-foreground font-mono">TOTAL_SCORE</p>
