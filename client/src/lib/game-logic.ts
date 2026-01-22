@@ -81,11 +81,12 @@ export const parseOutline = (text: string): OutlineNode[] => {
         indentation = Math.floor(spaceMatch[1].length / 4);
       }
     }
-    
-    // Extract manual prefix if it exists (e.g., "I.", "A.", "1.", "a.")
-    const prefixMatch = line.trim().match(/^([IVXLCDM]+\.|[A-Z]\.|\d+\.|[a-z]\.)\s+(.*)/i);
+
+    // Handle mammoth / docx style numbering: "1. Item", "1.1 Item", "I. Item"
+    // Extract manual prefix if it exists (e.g., "I.", "A.", "1.", "1.1.", "a.")
+    const prefixMatch = line.trim().match(/^([IVXLCDM]+\.|[A-Z]\.|\d+(\.\d+)*\.?|[a-z]\.)\s+(.*)/i);
     const manualPrefix = prefixMatch ? prefixMatch[1] : null;
-    const cleanText = prefixMatch ? prefixMatch[2] : line.trim();
+    const cleanText = prefixMatch ? prefixMatch[3] : line.trim();
     
     return {
       id: `node-${index}`,
