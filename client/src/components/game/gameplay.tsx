@@ -9,9 +9,13 @@ import { Send, Eye, EyeOff, ChevronRight } from "lucide-react";
 import confetti from "canvas-confetti";
 
 const getPrefix = (indent: number, nodes: OutlineNode[], index: number) => {
-  // Find siblings at the same indent level before this one
+  if (nodes[index].isTitle) return "";
+  
+  // Find siblings at the same indent level before this one, adjusting for title
   let count = 0;
-  for (let i = 0; i <= index; i++) {
+  const startIndex = nodes[0].isTitle ? 1 : 0;
+  
+  for (let i = startIndex; i <= index; i++) {
     // This is a simplified version, ideally we'd track parent-child relationships
     // but for a linear list we'll just count items at this indent level
     if (nodes[i].indentation === indent) {
@@ -176,8 +180,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
               >
                 <div style={{ paddingLeft: `${nodes[idx].indentation * 1.5}rem` }} className="flex gap-2">
-                  <span className="text-primary/40 min-w-[2rem]">{getPrefix(nodes[idx].indentation, nodes, idx)}</span>
-                  {res.original}
+                  {!nodes[idx].isTitle && (
+                    <span className="text-primary/40 min-w-[2rem]">{getPrefix(nodes[idx].indentation, nodes, idx)}</span>
+                  )}
+                  <span className={nodes[idx].isTitle ? "text-lg font-bold text-primary" : ""}>
+                    {res.original}
+                  </span>
                 </div>
                 <div className="text-xs text-primary/50">
                   {res.accuracy}%
@@ -214,8 +222,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                    className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4"
                    style={{ paddingLeft: `${currentNode.indentation * 2}rem` }}
                  >
-                   <span className="text-primary/40">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
-                   {currentNode.text}
+                   {!currentNode.isTitle && (
+                     <span className="text-primary/40">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
+                   )}
+                   <span className={currentNode.isTitle ? "text-primary glow-text" : ""}>
+                    {currentNode.text}
+                   </span>
                  </h2>
               </div>
 

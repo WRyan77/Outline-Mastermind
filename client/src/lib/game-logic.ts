@@ -3,6 +3,7 @@ export interface OutlineNode {
   text: string;
   indentation: number;
   originalIndex: number;
+  isTitle?: boolean;
 }
 
 export interface GameState {
@@ -54,22 +55,28 @@ const levenshteinDistance = (a: string, b: string): number => {
 };
 
 export const parseOutline = (text: string): OutlineNode[] => {
-  return text
-    .split("\n")
-    .filter((line) => line.trim().length > 0)
-    .map((line, index) => {
-      // Calculate indentation (number of tabs at start)
-      const match = line.match(/^(\t*)/);
-      const indentation = match ? match[1].length : 0;
-      const cleanText = line.trim();
-      
-      return {
-        id: `node-${index}`,
-        text: cleanText,
-        indentation,
-        originalIndex: index,
-      };
-    });
+  const lines = text.split("\n").filter((line) => line.trim().length > 0);
+  if (lines.length === 0) return [];
+
+  // Check if first line starts with a Roman numeral pattern (e.g., "I.", "IV.", "X.")
+  const firstLine = lines[0].trim();
+  const romanPattern = /^[IVXLCDM]+\./i;
+  const hasTitle = !romanPattern.test(firstLine) && lines[0].match(/^(\t*)/)?.[1].length === 0;
+
+  return lines.map((line, index) => {
+    // Calculate indentation (number of tabs at start)
+    const match = line.match(/^(\t*)/);
+    const indentation = match ? match[1].length : 0;
+    const cleanText = line.trim();
+    
+    return {
+      id: `node-${index}`,
+      text: cleanText,
+      indentation,
+      originalIndex: index,
+      isTitle: hasTitle && index === 0,
+    };
+  });
 };
 
 export const calculateScore = (target: string, input: string, timeTakenMs: number, maxTimeMs: number): { score: number; accuracy: number } => {
