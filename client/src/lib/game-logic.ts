@@ -80,8 +80,16 @@ export const parseOutline = (text: string): OutlineNode[] => {
 };
 
 export const calculateScore = (target: string, input: string, timeTakenMs: number, maxTimeMs: number): { score: number; accuracy: number } => {
-  const distance = levenshteinDistance(target.toLowerCase(), input.toLowerCase());
-  const maxLength = Math.max(target.length, input.length);
+  // Remove the prefix (e.g., "I. ", "A. ", "1. ", "a. ") from the target before comparing
+  // but only if it's not a title.
+  // Note: The getPrefix function in the UI handles the visual prefix.
+  // The actual node.text might already contain it if the user pasted it with prefixes.
+  // We want to be lenient and compare just the core content.
+  const cleanTarget = target.replace(/^[IVXLCDM]+\.\s*|^[A-Z]\.\s*|^\d+\.\s*|^[a-z]\.\s*/i, "").trim();
+  const cleanInput = input.replace(/^[IVXLCDM]+\.\s*|^[A-Z]\.\s*|^\d+\.\s*|^[a-z]\.\s*/i, "").trim();
+
+  const distance = levenshteinDistance(cleanTarget.toLowerCase(), cleanInput.toLowerCase());
+  const maxLength = Math.max(cleanTarget.length, cleanInput.length);
   
   // Prevent divide by zero for empty strings
   if (maxLength === 0) return { score: 100, accuracy: 100 };
