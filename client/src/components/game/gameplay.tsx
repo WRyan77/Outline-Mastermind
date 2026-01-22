@@ -216,8 +216,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
               </div>
               
               <div className="relative p-12 bg-black/40 border-y border-primary/20 backdrop-blur-md">
-                 {/* Indentation Visual Guide */}
-                 <div className="absolute left-4 top-0 bottom-0 flex gap-2 py-4 opacity-20">
+                 {/* Indentation Visual Guide - REMOVED for clean memorize phase */}
+                 <div className="absolute left-4 top-0 bottom-0 flex gap-2 py-4 opacity-20 hidden">
                     {Array.from({ length: currentNode.indentation }).map((_, i) => (
                       <div key={i} className="w-px h-full bg-primary" />
                     ))}
@@ -225,10 +225,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                  
                  <h2 
                    className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4"
-                   style={{ paddingLeft: `${currentNode.indentation * 2}rem` }}
                  >
                    {!currentNode.isTitle && (
-                     <span className="text-primary/40">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
+                     <span className="text-primary/40 min-w-[3rem] text-right">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
                    )}
                    <span className={currentNode.isTitle ? "text-primary glow-text" : ""}>
                     {currentNode.text}
@@ -261,8 +260,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="relative">
-                  {/* Ghost Indentation for context */}
-                  <div className="absolute left-3 top-0 bottom-0 flex gap-2 py-3 opacity-20 pointer-events-none">
+                  {/* Ghost Indentation for context - REMOVED for clean recall phase */}
+                  <div className="absolute left-3 top-0 bottom-0 flex gap-2 py-3 opacity-20 pointer-events-none hidden">
                       {Array.from({ length: currentNode.indentation }).map((_, i) => (
                         <div key={i} className="w-px h-full bg-primary" />
                       ))}
