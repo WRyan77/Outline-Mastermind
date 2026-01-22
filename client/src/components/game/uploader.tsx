@@ -75,7 +75,7 @@ export function Uploader({ onStart }: UploaderProps) {
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Paste your outline here...&#10;Tabs will be preserved as hierarchy."
+            placeholder="Paste your outline here...&#10;Tabs or 4 spaces will be preserved as hierarchy."
             className="min-h-[300px] font-mono text-sm bg-black/40 border-primary/20 focus:border-primary/50 resize-y"
             spellCheck={false}
           />

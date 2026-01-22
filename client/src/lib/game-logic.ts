@@ -62,12 +62,25 @@ export const parseOutline = (text: string): OutlineNode[] => {
   // Check if first line starts with a Roman numeral pattern (e.g., "I.", "IV.", "X.")
   const firstLine = lines[0].trim();
   const romanPattern = /^[IVXLCDM]+\./i;
-  const hasTitle = !romanPattern.test(firstLine) && lines[0].match(/^(\t*)/)?.[1].length === 0;
+  
+  // Calculate indentation for the first line to check for title
+  const firstLineTabs = lines[0].match(/^(\t*)/)?.[1].length || 0;
+  const firstLineSpaces = lines[0].match(/^( *)/)?.[1].length || 0;
+  const firstLineIndent = firstLineTabs > 0 ? firstLineTabs : Math.floor(firstLineSpaces / 4);
+  
+  const hasTitle = !romanPattern.test(firstLine) && firstLineIndent === 0;
 
   return lines.map((line, index) => {
-    // Calculate indentation (number of tabs at start)
-    const match = line.match(/^(\t*)/);
-    const indentation = match ? match[1].length : 0;
+    // Calculate indentation (number of tabs at start or 4 spaces)
+    const tabMatch = line.match(/^(\t*)/);
+    let indentation = tabMatch ? tabMatch[1].length : 0;
+    
+    if (indentation === 0) {
+      const spaceMatch = line.match(/^( *)/);
+      if (spaceMatch) {
+        indentation = Math.floor(spaceMatch[1].length / 4);
+      }
+    }
     
     // Extract manual prefix if it exists (e.g., "I.", "A.", "1.", "a.")
     const prefixMatch = line.trim().match(/^([IVXLCDM]+\.|[A-Z]\.|\d+\.|[a-z]\.)\s+(.*)/i);
