@@ -181,9 +181,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
                 style={{ marginLeft: `${nodes[idx].indentation * 1.5}rem` }}
               >
-                <div className="flex gap-2">
+                <div 
+                  className="flex gap-2"
+                  style={{ paddingLeft: `${nodes[idx].indentation * 2}rem` }}
+                >
                   {!nodes[idx].isTitle && (
-                    <span className="text-primary/40 min-w-[2rem]">{getPrefix(nodes[idx].indentation, nodes, idx)}</span>
+                    <span className="text-primary/40 min-w-[2rem] text-right">{getPrefix(nodes[idx].indentation, nodes, idx)}</span>
                   )}
                   <span className={nodes[idx].isTitle ? "text-lg font-bold text-primary" : ""}>
                     {res.original}
