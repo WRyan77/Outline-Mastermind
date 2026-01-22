@@ -165,12 +165,17 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       setCurrentIndex(prev => prev + 1);
       setPhase("memorize");
       setInput("");
-    } else {
+    } else if (currentIndex === nodes.length - 1) {
       onComplete(totalScore + score, newResults);
     }
   };
 
   const currentNode = nodes[currentIndex];
+  
+  if (!currentNode) {
+    return null; // Or some loading/error state
+  }
+
   const progress = ((currentIndex) / nodes.length) * 100;
 
   return (
