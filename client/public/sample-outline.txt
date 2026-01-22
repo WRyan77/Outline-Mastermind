@@ -1,0 +1,30 @@
+The Solar System
+	The Sun
+		Star at the center of the Solar System
+		Composed primarily of Hydrogen and Helium
+	The Inner Planets
+		Mercury
+			Closest planet to the Sun
+			Has no substantial atmosphere
+		Venus
+			Similar in size to Earth
+			Has a thick, toxic atmosphere
+		Earth
+			The only planet known to support life
+			Has one natural satellite, the Moon
+		Mars
+			Known as the Red Planet due to iron oxide
+			Has two small moons, Phobos and Deimos
+	The Outer Planets
+		Jupiter
+			Largest planet in the Solar System
+			Known for the Great Red Spot
+		Saturn
+			Famous for its prominent ring system
+			Has the most confirmed moons
+		Uranus
+			Tips on its side with an axial tilt of 98 degrees
+			Ice giant with a blue-green color
+		Neptune
+			Farthest known planet from the Sun
+			Has the strongest winds in the Solar System

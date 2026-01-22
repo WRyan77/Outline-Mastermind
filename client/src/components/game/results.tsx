@@ -1,0 +1,115 @@
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Trophy, RefreshCcw, Home, CheckCircle2, XCircle } from "lucide-react";
+import confetti from "canvas-confetti";
+import { useEffect } from "react";
+
+interface ResultsProps {
+  score: number;
+  results: any[];
+  onRestart: () => void;
+  onHome: () => void;
+}
+
+export function Results({ score, results, onRestart, onHome }: ResultsProps) {
+  useEffect(() => {
+    // Big confetti on mount
+    const duration = 3000;
+    const end = Date.now() + duration;
+
+    (function frame() {
+      confetti({
+        particleCount: 5,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0 },
+        colors: ['#0ea5e9', '#22d3ee']
+      });
+      confetti({
+        particleCount: 5,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1 },
+        colors: ['#8b5cf6', '#a78bfa']
+      });
+
+      if (Date.now() < end) {
+        requestAnimationFrame(frame);
+      }
+    })();
+  }, []);
+
+  const averageAccuracy = Math.round(results.reduce((acc, curr) => acc + curr.accuracy, 0) / results.length);
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen p-4 w-full max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-700">
+      
+      <div className="text-center mb-8 space-y-2">
+        <div className="inline-flex items-center justify-center p-4 rounded-full bg-primary/10 mb-4 ring-1 ring-primary/40 shadow-[0_0_20px_rgba(14,165,233,0.3)]">
+          <Trophy className="w-12 h-12 text-primary" />
+        </div>
+        <h1 className="text-4xl font-bold font-mono text-foreground">MISSION_COMPLETE</h1>
+        <div className="flex gap-8 justify-center mt-4">
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground font-mono">TOTAL_SCORE</p>
+            <p className="text-3xl font-bold text-primary font-mono">{score.toLocaleString()}</p>
+          </div>
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground font-mono">ACCURACY</p>
+            <p className={`text-3xl font-bold font-mono ${averageAccuracy > 80 ? 'text-green-400' : 'text-yellow-400'}`}>
+              {averageAccuracy}%
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <Card className="w-full max-h-[50vh] flex flex-col bg-card/50 backdrop-blur border-border/50">
+        <div className="p-4 border-b border-border bg-muted/20">
+          <h3 className="font-mono text-sm font-semibold text-muted-foreground">PERFORMANCE_LOG</h3>
+        </div>
+        <ScrollArea className="flex-1 p-4">
+          <div className="space-y-4">
+            {results.map((res, idx) => (
+              <div key={idx} className="flex flex-col gap-2 p-3 rounded-lg bg-black/20 hover:bg-black/40 transition-colors border border-border/30">
+                <div className="flex justify-between items-start">
+                  <span className="text-xs font-mono text-muted-foreground">NODE_{idx + 1}</span>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-mono ${res.accuracy > 90 ? 'text-green-400' : res.accuracy > 70 ? 'text-yellow-400' : 'text-red-400'}`}>
+                      {res.accuracy.toFixed(1)}%
+                    </span>
+                    {res.accuracy === 100 ? <CheckCircle2 className="w-4 h-4 text-green-500"/> : null}
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm font-mono">
+                  <div className="text-muted-foreground">
+                    <span className="text-[10px] uppercase opacity-50 block">Original</span>
+                    {res.original}
+                  </div>
+                  <div className={res.accuracy === 100 ? "text-green-400/80" : "text-white"}>
+                    <span className="text-[10px] uppercase opacity-50 block">Input</span>
+                    {res.input || <span className="text-red-500/50 italic">Empty</span>}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
+      </Card>
+
+      <div className="flex gap-4 mt-8">
+        <Button onClick={onHome} variant="outline" className="font-mono border-primary/20 hover:border-primary/50">
+          <Home className="w-4 h-4 mr-2" />
+          RETURN_HOME
+        </Button>
+        <Button onClick={onRestart} className="font-mono bg-primary text-primary-foreground hover:bg-primary/90">
+          <RefreshCcw className="w-4 h-4 mr-2" />
+          RESTART_MISSION
+        </Button>
+      </div>
+
+    </div>
+  );
+}

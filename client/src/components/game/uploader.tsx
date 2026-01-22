@@ -1,0 +1,126 @@
+import { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { parseOutline, OutlineNode } from "@/lib/game-logic";
+import { Play, FileText, Upload, RefreshCw } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+interface UploaderProps {
+  onStart: (nodes: OutlineNode[], level: number) => void;
+}
+
+export function Uploader({ onStart }: UploaderProps) {
+  const [text, setText] = useState("");
+  const [level, setLevel] = useState(1);
+  const { toast } = useToast();
+
+  const handleStart = () => {
+    const nodes = parseOutline(text);
+    if (nodes.length === 0) {
+      toast({
+        title: "Empty Outline",
+        description: "Please enter some text or load the sample outline.",
+        variant: "destructive",
+      });
+      return;
+    }
+    onStart(nodes, level);
+  };
+
+  const loadSample = async () => {
+    try {
+      const response = await fetch("/sample-outline.txt");
+      const sampleText = await response.text();
+      setText(sampleText);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to load sample outline.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[80vh] w-full max-w-2xl mx-auto p-4 space-y-8 animate-in fade-in zoom-in duration-500">
+      <div className="text-center space-y-2">
+        <h1 className="text-4xl md:text-6xl font-bold tracking-tighter text-primary font-mono glow-text">
+          MEMO_FLOW
+        </h1>
+        <p className="text-muted-foreground font-mono text-sm md:text-base">
+          // NEURAL INTERFACE READY<br/>
+          // UPLOAD DATA FOR SYNCHRONIZATION
+        </p>
+      </div>
+
+      <Card className="w-full p-6 bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg shadow-primary/5">
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <label className="text-sm font-medium font-mono text-primary">
+              &gt; INPUT_STREAM
+            </label>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={loadSample}
+              className="text-xs font-mono text-muted-foreground hover:text-primary"
+            >
+              <FileText className="w-3 h-3 mr-2" />
+              LOAD_SAMPLE_DATA
+            </Button>
+          </div>
+          
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Paste your outline here...&#10;Tabs will be preserved as hierarchy."
+            className="min-h-[300px] font-mono text-sm bg-black/40 border-primary/20 focus:border-primary/50 resize-y"
+            spellCheck={false}
+          />
+
+          <div className="flex flex-col sm:flex-row gap-4 pt-4">
+             <div className="flex items-center gap-2 flex-1">
+                <span className="font-mono text-sm text-muted-foreground">DIFFICULTY_LEVEL:</span>
+                <select 
+                  value={level} 
+                  onChange={(e) => setLevel(Number(e.target.value))}
+                  className="bg-black/40 border border-primary/20 rounded px-2 py-1 font-mono text-sm focus:outline-none focus:border-primary text-foreground"
+                >
+                  <option value={1}>LEVEL 1 (10s)</option>
+                  <option value={2}>LEVEL 2 (8s)</option>
+                  <option value={3}>LEVEL 3 (6s)</option>
+                  <option value={4}>LEVEL 4 (4s)</option>
+                  <option value={5}>LEVEL 5 (2s)</option>
+                </select>
+             </div>
+            <Button 
+              onClick={handleStart} 
+              size="lg"
+              className="w-full sm:w-auto font-mono bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              <Play className="w-4 h-4 mr-2" />
+              INITIATE_SEQUENCE
+            </Button>
+          </div>
+        </div>
+      </Card>
+      
+      <div className="grid grid-cols-3 gap-4 w-full text-center text-xs font-mono text-muted-foreground opacity-50">
+        <div>
+          <span className="block text-primary mb-1"><Upload className="w-4 h-4 mx-auto"/></span>
+          UPLOAD
+        </div>
+        <div>
+          <span className="block text-primary mb-1"><RefreshCw className="w-4 h-4 mx-auto"/></span>
+          MEMORIZE
+        </div>
+        <div>
+          <span className="block text-primary mb-1"><FileText className="w-4 h-4 mx-auto"/></span>
+          RECALL
+        </div>
+      </div>
+    </div>
+  );
+}

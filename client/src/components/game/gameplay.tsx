@@ -1,0 +1,218 @@
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { OutlineNode, calculateScore, getMemorizeTimeForLevel } from "@/lib/game-logic";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Send, Eye, EyeOff } from "lucide-react";
+import confetti from "canvas-confetti";
+
+interface GameplayProps {
+  nodes: OutlineNode[];
+  level: number;
+  onComplete: (score: number, results: any[]) => void;
+  onExit: () => void;
+}
+
+export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [phase, setPhase] = useState<"memorize" | "recall">("memorize");
+  const [input, setInput] = useState("");
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [totalScore, setTotalScore] = useState(0);
+  const [results, setResults] = useState<any[]>([]);
+  const [startTime, setStartTime] = useState(0);
+  
+  const inputRef = useRef<HTMLInputElement>(null);
+  const maxTime = getMemorizeTimeForLevel(level, nodes[currentIndex]?.text.length || 0);
+
+  // Timer logic
+  useEffect(() => {
+    if (phase === "memorize") {
+      setTimeLeft(maxTime);
+      const interval = setInterval(() => {
+        setTimeLeft((prev) => {
+          if (prev <= 100) {
+            clearInterval(interval);
+            setPhase("recall");
+            setStartTime(Date.now());
+            return 0;
+          }
+          return prev - 100;
+        });
+      }, 100);
+      return () => clearInterval(interval);
+    } else {
+      // Focus input when entering recall phase
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  }, [phase, currentIndex, maxTime]);
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    
+    const currentNode = nodes[currentIndex];
+    const timeTaken = Date.now() - startTime;
+    const { score, accuracy } = calculateScore(currentNode.text, input, timeTaken, maxTime);
+    
+    const newResults = [...results, {
+      nodeId: currentNode.id,
+      original: currentNode.text,
+      input,
+      score,
+      accuracy,
+      timeTaken
+    }];
+    setResults(newResults);
+    setTotalScore(prev => prev + score);
+    
+    // Confetti for perfect/good answers
+    if (accuracy >= 90) {
+      confetti({
+        particleCount: 30,
+        spread: 50,
+        origin: { y: 0.8 },
+        colors: ['#0ea5e9', '#22d3ee', '#ffffff'],
+        disableForReducedMotion: true
+      });
+    }
+
+    if (currentIndex < nodes.length - 1) {
+      setCurrentIndex(prev => prev + 1);
+      setPhase("memorize");
+      setInput("");
+    } else {
+      onComplete(totalScore + score, newResults);
+    }
+  };
+
+  const currentNode = nodes[currentIndex];
+  const progress = ((currentIndex) / nodes.length) * 100;
+
+  return (
+    <div className="flex flex-col items-center justify-between min-h-screen py-8 px-4 w-full max-w-4xl mx-auto relative overflow-hidden">
+      {/* Top Bar: Progress & Score */}
+      <div className="w-full flex justify-between items-center mb-8 bg-card/30 p-4 rounded-lg border border-border backdrop-blur-sm z-10">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-mono text-muted-foreground">PROGRESS_STATUS</span>
+          <div className="flex items-center gap-2">
+             <Progress value={progress} className="w-32 h-2" />
+             <span className="text-sm font-mono">{currentIndex + 1}/{nodes.length}</span>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span className="text-xs font-mono text-muted-foreground">CURRENT_SCORE</span>
+          <span className="text-xl font-mono text-primary font-bold tabular-nums">
+            {totalScore.toString().padStart(6, '0')}
+          </span>
+        </div>
+      </div>
+
+      {/* Main Game Area */}
+      <div className="flex-1 w-full flex flex-col justify-center items-center relative z-10">
+        
+        {/* The Node Display (Moves up visually?) - For now keep it centered and focused */}
+        <AnimatePresence mode="wait">
+          {phase === "memorize" ? (
+            <motion.div
+              key="memorize"
+              initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: -20, filter: "blur(5px)" }}
+              transition={{ duration: 0.3 }}
+              className="text-center space-y-8 max-w-2xl w-full"
+            >
+              <div className="flex items-center justify-center gap-2 text-primary/60 mb-4 animate-pulse">
+                <Eye className="w-5 h-5" />
+                <span className="text-xs font-mono tracking-widest">MEMORIZE_SEQUENCE</span>
+              </div>
+              
+              <div className="relative p-12 bg-black/40 border-y border-primary/20 backdrop-blur-md">
+                 {/* Indentation Visual Guide */}
+                 <div className="absolute left-4 top-0 bottom-0 flex gap-2 py-4 opacity-20">
+                    {Array.from({ length: currentNode.indentation }).map((_, i) => (
+                      <div key={i} className="w-px h-full bg-primary" />
+                    ))}
+                 </div>
+                 
+                 <h2 
+                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed"
+                   style={{ paddingLeft: `${currentNode.indentation * 1.5}rem` }}
+                 >
+                   {currentNode.text}
+                 </h2>
+              </div>
+
+              {/* Countdown Timer Bar */}
+              <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
+                <motion.div 
+                  className="h-full bg-primary"
+                  initial={{ width: "100%" }}
+                  animate={{ width: "0%" }}
+                  transition={{ duration: maxTime / 1000, ease: "linear" }}
+                />
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="recall"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.2 }}
+              className="w-full max-w-xl space-y-6"
+            >
+               <div className="flex items-center justify-center gap-2 text-secondary/80 mb-4">
+                <EyeOff className="w-5 h-5" />
+                <span className="text-xs font-mono tracking-widest">RECALL_SEQUENCE</span>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="relative">
+                  {/* Ghost Indentation for context */}
+                  <div className="absolute left-3 top-0 bottom-0 flex gap-2 py-3 opacity-20 pointer-events-none">
+                      {Array.from({ length: currentNode.indentation }).map((_, i) => (
+                        <div key={i} className="w-px h-full bg-primary" />
+                      ))}
+                  </div>
+
+                  <Input
+                    ref={inputRef}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder="Type the sequence..."
+                    className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30 pl-12"
+                    autoComplete="off"
+                    autoFocus
+                    data-testid="input-recall"
+                  />
+                  <Button 
+                    type="submit" 
+                    size="icon" 
+                    className="absolute right-2 top-2 h-12 w-12 bg-primary/20 hover:bg-primary/40 text-primary border-0"
+                  >
+                    <Send className="w-5 h-5" />
+                  </Button>
+                </div>
+                <div className="flex justify-between text-xs font-mono text-muted-foreground px-1">
+                  <span>ENTER_TO_SUBMIT</span>
+                  <span>INDENT_LEVEL: {currentNode.indentation}</span>
+                </div>
+              </form>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <Button variant="ghost" className="mt-8 text-muted-foreground hover:text-destructive text-xs font-mono" onClick={onExit}>
+        ABORT_MISSION
+      </Button>
+
+      {/* Decorative Background Elements */}
+      <div className="absolute inset-0 pointer-events-none z-0">
+        <div className="absolute top-1/4 left-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-1/4 right-10 w-96 h-96 bg-secondary/5 rounded-full blur-3xl animate-pulse delay-700" />
+      </div>
+    </div>
+  );
+}

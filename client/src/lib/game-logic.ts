@@ -1,0 +1,105 @@
+export interface OutlineNode {
+  id: string;
+  text: string;
+  indentation: number;
+  originalIndex: number;
+}
+
+export interface GameState {
+  nodes: OutlineNode[];
+  currentIndex: number;
+  score: number;
+  results: NodeResult[];
+  status: "idle" | "memorizing" | "recalling" | "finished";
+  level: number; // 1 = 10s, 2 = 8s, etc.
+}
+
+export interface NodeResult {
+  nodeId: string;
+  userInput: string;
+  accuracy: number;
+  timeTaken: number;
+  score: number;
+}
+
+// Simple Levenshtein implementation to avoid import issues
+const levenshteinDistance = (a: string, b: string): number => {
+  const matrix = [];
+
+  for (let i = 0; i <= b.length; i++) {
+    matrix[i] = [i];
+  }
+
+  for (let j = 0; j <= a.length; j++) {
+    matrix[0][j] = j;
+  }
+
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) == a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1, // substitution
+          Math.min(
+            matrix[i][j - 1] + 1, // insertion
+            matrix[i - 1][j] + 1 // deletion
+          )
+        );
+      }
+    }
+  }
+
+  return matrix[b.length][a.length];
+};
+
+export const parseOutline = (text: string): OutlineNode[] => {
+  return text
+    .split("\n")
+    .filter((line) => line.trim().length > 0)
+    .map((line, index) => {
+      // Calculate indentation (number of tabs at start)
+      const match = line.match(/^(\t*)/);
+      const indentation = match ? match[1].length : 0;
+      const cleanText = line.trim();
+      
+      return {
+        id: `node-${index}`,
+        text: cleanText,
+        indentation,
+        originalIndex: index,
+      };
+    });
+};
+
+export const calculateScore = (target: string, input: string, timeTakenMs: number, maxTimeMs: number): { score: number; accuracy: number } => {
+  const distance = levenshteinDistance(target.toLowerCase(), input.toLowerCase());
+  const maxLength = Math.max(target.length, input.length);
+  
+  // Prevent divide by zero for empty strings
+  if (maxLength === 0) return { score: 100, accuracy: 100 };
+
+  const accuracy = Math.max(0, ((maxLength - distance) / maxLength) * 100);
+  
+  // Time bonus: 20% of score is based on speed.
+  const timeRatio = Math.min(1, Math.max(0, 1 - (timeTakenMs / (maxTimeMs * 1.5))));
+  const timeBonus = timeRatio * 20; 
+
+  // Weighted score calculation
+  const weightedScore = (accuracy * 8) + (timeBonus * 10);
+  
+  return {
+    score: Math.round(weightedScore),
+    accuracy: Math.round(accuracy),
+  };
+};
+
+export const getMemorizeTimeForLevel = (level: number, textLength: number): number => {
+  // Level 1: 10s base.
+  // Level 2: 8s
+  // Level 3: 6s
+  // Level 4: 4s
+  // Level 5: 2s (Hard!)
+  const baseTime = Math.max(2000, 12000 - (level * 2000));
+  return baseTime;
+};
