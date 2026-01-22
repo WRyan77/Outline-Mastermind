@@ -212,7 +212,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 >
                   <div 
                     className="flex gap-2 items-baseline"
-                    style={{ paddingLeft: `${node.indentation}ch` }}
+                    style={{ paddingLeft: `${node.indentation * 2}rem` }}
                   >
                     {!node.isTitle && (
                       <span 

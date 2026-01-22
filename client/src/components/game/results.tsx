@@ -100,7 +100,7 @@ export function Results({ score, results, nodes, onRestart, onHome }: ResultsPro
                   
                   <div 
                     className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm font-mono border-l-2 border-primary/10 pl-3"
-                    style={{ marginLeft: `${Math.min(node.indentation * 12, 48)}px` }}
+                    style={{ marginLeft: `${node.indentation * 24}px` }}
                   >
                     <div className="text-muted-foreground">
                       <span className="text-[10px] uppercase opacity-50 block">Original</span>
