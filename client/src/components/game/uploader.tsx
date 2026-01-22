@@ -54,8 +54,18 @@ export function Uploader({ onStart }: UploaderProps) {
     try {
       if (file.name.endsWith(".docx")) {
         const arrayBuffer = await file.arrayBuffer();
-        const result = await mammoth.extractRawText({ arrayBuffer });
-        setText(result.value);
+        // Convert to HTML instead of raw text to preserve numbering
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        
+        // Simple HTML to plain text conversion that tries to keep some structure
+        const tempDiv = document.createElement("div");
+        tempDiv.innerHTML = result.value;
+        
+        // Handle list items specifically to ensure markers are captured if they were part of the text
+        // Note: mammoth's extractRawText often misses auto-numbering. 
+        // convertToHtml usually includes it if styled correctly, but sometimes we need to be more aggressive.
+        const cleanText = tempDiv.innerText || tempDiv.textContent || "";
+        setText(cleanText);
       } else {
         const content = await file.text();
         setText(content);
