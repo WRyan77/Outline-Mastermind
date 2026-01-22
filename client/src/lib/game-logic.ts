@@ -56,7 +56,10 @@ const levenshteinDistance = (a: string, b: string): number => {
 };
 
 export const parseOutline = (text: string): OutlineNode[] => {
-  const lines = text.split("\n")
+  // Normalize line endings to \n to handle various file formats (Windows, old Mac, etc.)
+  const normalizedText = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  
+  const lines = normalizedText.split("\n")
     .map(line => line.trimEnd()) // Keep leading whitespace for indentation but clean trailing
     .filter((line) => line.trim().length > 0);
   if (lines.length === 0) return [];
