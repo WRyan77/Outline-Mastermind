@@ -184,12 +184,24 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       });
     }
 
+    const totalPossiblePoints = nodes.length * 100;
+    const currentPoints = newResults.reduce((acc, res) => acc + res.accuracy, 0);
+    const allPerfect = newResults.every(res => res.accuracy === 100);
+    
+    // Normalize score to 100,000 max. 
+    // It's only 100,000 if allPerfect is true.
+    let finalScore = Math.round((currentPoints / totalPossiblePoints) * 100000);
+    if (!allPerfect && finalScore >= 100000) {
+      finalScore = 99999;
+    }
+
     if (currentIndex < nodes.length - 1) {
       setCurrentIndex(prev => prev + 1);
       setPhase(level === 6 ? "recall" : "memorize");
       setInput("");
+      setTotalScore(finalScore);
     } else {
-      onComplete(totalScore + score, newResults);
+      onComplete(finalScore, newResults);
     }
   };
 
