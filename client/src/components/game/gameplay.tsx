@@ -10,6 +10,7 @@ import confetti from "canvas-confetti";
 
 const getPrefix = (indent: number, nodes: OutlineNode[], index: number) => {
   if (nodes[index].isTitle) return "";
+  if (nodes[index].manualPrefix) return nodes[index].manualPrefix;
   
   // Find siblings at the same indent level before this one, adjusting for title
   let count = 0;
@@ -178,8 +179,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
+                style={{ marginLeft: `${nodes[idx].indentation * 1.5}rem` }}
               >
-                <div style={{ paddingLeft: `${nodes[idx].indentation * 1.5}rem` }} className="flex gap-2">
+                <div className="flex gap-2">
                   {!nodes[idx].isTitle && (
                     <span className="text-primary/40 min-w-[2rem]">{getPrefix(nodes[idx].indentation, nodes, idx)}</span>
                   )}

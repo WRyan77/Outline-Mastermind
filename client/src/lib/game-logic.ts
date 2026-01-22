@@ -4,6 +4,7 @@ export interface OutlineNode {
   indentation: number;
   originalIndex: number;
   isTitle?: boolean;
+  manualPrefix?: string | null;
 }
 
 export interface GameState {
@@ -67,7 +68,11 @@ export const parseOutline = (text: string): OutlineNode[] => {
     // Calculate indentation (number of tabs at start)
     const match = line.match(/^(\t*)/);
     const indentation = match ? match[1].length : 0;
-    const cleanText = line.trim();
+    
+    // Extract manual prefix if it exists (e.g., "I.", "A.", "1.", "a.")
+    const prefixMatch = line.trim().match(/^([IVXLCDM]+\.|[A-Z]\.|\d+\.|[a-z]\.)\s+(.*)/i);
+    const manualPrefix = prefixMatch ? prefixMatch[1] : null;
+    const cleanText = prefixMatch ? prefixMatch[2] : line.trim();
     
     return {
       id: `node-${index}`,
@@ -75,6 +80,7 @@ export const parseOutline = (text: string): OutlineNode[] => {
       indentation,
       originalIndex: index,
       isTitle: hasTitle && index === 0,
+      manualPrefix: manualPrefix,
     };
   });
 };
