@@ -82,6 +82,7 @@ function App() {
         <Results 
           score={gameState.score}
           results={gameState.results}
+          nodes={gameState.nodes}
           onRestart={handleRestart}
           onHome={handleRestart}
         />

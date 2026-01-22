@@ -72,7 +72,8 @@ export function Uploader({ onStart }: UploaderProps) {
           content = content.replace(/\u0092/g, "'").replace(/\u0091/g, "'").replace(/\u0093/g, '"').replace(/\u0094/g, '"');
         }
         // Also handle the case where 'Õ' might have been pasted or incorrectly decoded elsewhere
-        setText(content.replace(/Õ/g, "'"));
+        // And replace non-breaking spaces with regular spaces to ensure indentation is detected correctly
+        setText(content.replace(/Õ/g, "'").replace(/\u00A0/g, " "));
       }
       toast({
         title: "Upload Successful",

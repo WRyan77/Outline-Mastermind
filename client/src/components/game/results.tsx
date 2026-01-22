@@ -1,3 +1,4 @@
+import { OutlineNode } from "@/lib/game-logic";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,11 +10,12 @@ import { useEffect } from "react";
 interface ResultsProps {
   score: number;
   results: any[];
+  nodes: OutlineNode[];
   onRestart: () => void;
   onHome: () => void;
 }
 
-export function Results({ score, results, onRestart, onHome }: ResultsProps) {
+export function Results({ score, results, nodes, onRestart, onHome }: ResultsProps) {
   useEffect(() => {
     // Big confetti on mount
     const duration = 3000;
@@ -71,30 +73,47 @@ export function Results({ score, results, onRestart, onHome }: ResultsProps) {
         </div>
         <ScrollArea className="flex-1 p-4">
           <div className="space-y-4">
-            {results.map((res, idx) => (
-              <div key={idx} className="flex flex-col gap-2 p-3 rounded-lg bg-black/20 hover:bg-black/40 transition-colors border border-border/30">
-                <div className="flex justify-between items-start">
-                  <span className="text-xs font-mono text-muted-foreground">NODE_{idx + 1}</span>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-xs font-mono ${res.accuracy > 90 ? 'text-green-400' : res.accuracy > 70 ? 'text-yellow-400' : 'text-red-400'}`}>
-                      {res.accuracy.toFixed(1)}%
-                    </span>
-                    {res.accuracy === 100 ? <CheckCircle2 className="w-4 h-4 text-green-500"/> : null}
+            {results.map((res, idx) => {
+              const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
+              // Safety check if node isn't found
+              if (!node) return null;
+
+              return (
+                <div key={idx} className="flex flex-col gap-2 p-3 rounded-lg bg-black/20 hover:bg-black/40 transition-colors border border-border/30">
+                  <div className="flex justify-between items-start">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono text-muted-foreground">NODE_{idx + 1}</span>
+                      {/* Indentation Indicator */}
+                      {node.indentation > 0 && (
+                        <span className="text-[10px] bg-primary/20 px-1.5 rounded text-primary/70 border border-primary/20">
+                          INDENT:{node.indentation}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs font-mono ${res.accuracy > 90 ? 'text-green-400' : res.accuracy > 70 ? 'text-yellow-400' : 'text-red-400'}`}>
+                        {res.accuracy.toFixed(1)}%
+                      </span>
+                      {res.accuracy === 100 ? <CheckCircle2 className="w-4 h-4 text-green-500"/> : null}
+                    </div>
+                  </div>
+                  
+                  <div 
+                    className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm font-mono border-l-2 border-primary/10 pl-3"
+                    style={{ marginLeft: `${Math.min(node.indentation * 12, 48)}px` }}
+                  >
+                    <div className="text-muted-foreground">
+                      <span className="text-[10px] uppercase opacity-50 block">Original</span>
+                      {res.original}
+                    </div>
+                    <div className={res.accuracy === 100 ? "text-green-400/80" : "text-white"}>
+                      <span className="text-[10px] uppercase opacity-50 block">Input</span>
+                      {res.input || <span className="text-red-500/50 italic">Empty</span>}
+                    </div>
                   </div>
                 </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm font-mono">
-                  <div className="text-muted-foreground">
-                    <span className="text-[10px] uppercase opacity-50 block">Original</span>
-                    {res.original}
-                  </div>
-                  <div className={res.accuracy === 100 ? "text-green-400/80" : "text-white"}>
-                    <span className="text-[10px] uppercase opacity-50 block">Input</span>
-                    {res.input || <span className="text-red-500/50 italic">Empty</span>}
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </ScrollArea>
       </Card>
