@@ -5,8 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Send, Eye, EyeOff, ChevronRight } from "lucide-react";
+import { Send, Eye, EyeOff, ChevronRight, Volume2, VolumeX } from "lucide-react";
 import confetti from "canvas-confetti";
+import { sounds } from "@/lib/sounds";
 
 const getPrefix = (indent: number, nodes: OutlineNode[], index: number) => {
   if (nodes[index].isTitle) return "";
@@ -87,6 +88,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     return [];
   });
   const [startTime, setStartTime] = useState(0);
+  const [isMuted, setIsMuted] = useState(false);
   
   const inputRef = useRef<HTMLInputElement>(null);
   const inputIsReady = useRef(false);
@@ -99,7 +101,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     if (phase === "memorize") {
       inputIsReady.current = false;
     }
-  }, [phase]);
+    if (!isMuted) sounds.transition();
+  }, [phase, isMuted]);
 
   // Timer logic - Separate from keydown handler
   useEffect(() => {
@@ -175,6 +178,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     
     // Confetti for perfect/good answers
     if (accuracy >= 90) {
+      if (!isMuted) sounds.success();
       confetti({
         particleCount: 30,
         spread: 50,
@@ -182,6 +186,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
         colors: ['#0ea5e9', '#22d3ee', '#ffffff'],
         disableForReducedMotion: true
       });
+    } else {
+      if (!isMuted) sounds.failure();
     }
 
     const totalPossiblePoints = nodes.length * 100;
@@ -223,10 +229,22 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <span className="text-xs font-mono text-muted-foreground">CURRENT_SCORE</span>
-          <span className="text-xl font-mono text-primary font-bold tabular-nums">
-            {totalScore.toString().padStart(6, '0')}
-          </span>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground hover:text-primary"
+              onClick={() => setIsMuted(!isMuted)}
+            >
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </Button>
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-xs font-mono text-muted-foreground">CURRENT_SCORE</span>
+              <span className="text-xl font-mono text-primary font-bold tabular-nums">
+                {totalScore.toString().padStart(6, '0')}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
