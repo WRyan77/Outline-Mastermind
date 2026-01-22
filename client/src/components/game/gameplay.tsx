@@ -180,12 +180,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
               >
                 <div 
-                  className="flex gap-3 items-baseline"
+                  className="flex gap-2 items-baseline"
                   style={{ paddingLeft: `${nodes[idx].indentation * 1.5}rem` }}
                 >
                   {!nodes[idx].isTitle && (
                     <span 
-                      className="text-primary/40 min-w-[3rem] text-right font-bold shrink-0"
+                      className="text-primary/40 font-bold shrink-0"
                     >
                       {getPrefix(nodes[idx].indentation, nodes, idx)}
                     </span>
@@ -226,12 +226,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                  </div>
                  
                  <h2 
-                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-center"
+                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
                  >
                    {!currentNode.isTitle && (
-                     <span className="text-primary/40 min-w-[3rem] text-right">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
+                     <span className="text-primary/40 text-right">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
                    )}
-                   <span className={currentNode.isTitle ? "text-primary glow-text" : ""}>
+                   <span className={`text-left ${currentNode.isTitle ? "text-primary glow-text" : ""}`}>
                     {currentNode.text}
                    </span>
                  </h2>
