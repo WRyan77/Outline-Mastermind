@@ -269,23 +269,31 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                       ))}
                   </div>
 
-                  <Input
-                    ref={inputRef}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder="Type the sequence..."
-                    className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30 pl-4"
-                    autoComplete="off"
-                    autoFocus
-                    data-testid="input-recall"
-                  />
-                  <Button 
-                    type="submit" 
-                    size="icon" 
-                    className="absolute right-2 top-2 h-12 w-12 bg-primary/20 hover:bg-primary/40 text-primary border-0"
-                  >
-                    <Send className="w-5 h-5" />
-                  </Button>
+                  {phase === "recall" ? (
+                    <div className="relative">
+                      <Input
+                        ref={inputRef}
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        placeholder="Type the sequence..."
+                        className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30 pl-4"
+                        autoComplete="off"
+                        autoFocus
+                        data-testid="input-recall"
+                      />
+                      <Button 
+                        type="submit" 
+                        size="icon" 
+                        className="absolute right-2 top-2 h-12 w-12 bg-primary/20 hover:bg-primary/40 text-primary border-0"
+                      >
+                        <Send className="w-5 h-5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="h-16 flex items-center justify-center font-mono text-muted-foreground border border-dashed border-primary/20 bg-black/20 rounded-md">
+                      // MEMORIZING...
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-between text-xs font-mono text-muted-foreground px-1">
                   <span>ENTER_TO_SUBMIT</span>
