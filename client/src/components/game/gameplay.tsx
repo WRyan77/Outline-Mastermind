@@ -65,7 +65,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     // Start at index 1 if the first node is a title
     return nodes[0]?.isTitle ? 1 : 0;
   });
-  const [phase, setPhase] = useState<"memorize" | "recall">("memorize");
+  
+  // In Expert level (6), we skip the memorization phase completely
+  const [phase, setPhase] = useState<"memorize" | "recall">(level === 6 ? "recall" : "memorize");
   const [input, setInput] = useState("");
   const [timeLeft, setTimeLeft] = useState(0);
   const [totalScore, setTotalScore] = useState(0);
@@ -184,7 +186,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
 
     if (currentIndex < nodes.length - 1) {
       setCurrentIndex(prev => prev + 1);
-      setPhase("memorize");
+      setPhase(level === 6 ? "recall" : "memorize");
       setInput("");
     } else {
       onComplete(totalScore + score, newResults);

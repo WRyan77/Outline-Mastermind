@@ -143,6 +143,7 @@ export function Uploader({ onStart }: UploaderProps) {
                   <option value={3}>LEVEL 3 (6s)</option>
                   <option value={4}>LEVEL 4 (4s)</option>
                   <option value={5}>LEVEL 5 (2s)</option>
+                  <option value={6}>EXPERT (NO PREVIEW)</option>
                 </select>
              </div>
             <Button 
