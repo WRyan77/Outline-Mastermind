@@ -56,7 +56,9 @@ const levenshteinDistance = (a: string, b: string): number => {
 };
 
 export const parseOutline = (text: string): OutlineNode[] => {
-  const lines = text.split("\n").filter((line) => line.trim().length > 0);
+  const lines = text.split("\n")
+    .map(line => line.trimEnd()) // Keep leading whitespace for indentation but clean trailing
+    .filter((line) => line.trim().length > 0);
   if (lines.length === 0) return [];
 
   // Check if first line starts with a Roman numeral pattern (e.g., "I.", "IV.", "X.")
