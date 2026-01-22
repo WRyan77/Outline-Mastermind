@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { parseOutline, OutlineNode } from "@/lib/game-logic";
 import { Play, FileText, Upload, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import mammoth from "mammoth";
 
 interface UploaderProps {
   onStart: (nodes: OutlineNode[], level: number) => void;
@@ -14,7 +15,9 @@ interface UploaderProps {
 export function Uploader({ onStart }: UploaderProps) {
   const [text, setText] = useState("");
   const [level, setLevel] = useState(1);
+  const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleStart = () => {
     const nodes = parseOutline(text);
@@ -40,6 +43,36 @@ export function Uploader({ onStart }: UploaderProps) {
         description: "Failed to load sample outline.",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      if (file.name.endsWith(".docx")) {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        setText(result.value);
+      } else {
+        const content = await file.text();
+        setText(content);
+      }
+      toast({
+        title: "Upload Successful",
+        description: `Loaded content from ${file.name}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Upload Failed",
+        description: "Could not read the file. Please try a different file.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -108,10 +141,21 @@ export function Uploader({ onStart }: UploaderProps) {
       </Card>
       
       <div className="grid grid-cols-3 gap-4 w-full text-center text-xs font-mono text-muted-foreground opacity-50">
-        <div>
-          <span className="block text-primary mb-1"><Upload className="w-4 h-4 mx-auto"/></span>
-          UPLOAD
-        </div>
+        <button 
+          onClick={() => fileInputRef.current?.click()}
+          className="flex flex-col items-center gap-1 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+          disabled={isUploading}
+        >
+          <span className="block text-primary"><Upload className="w-4 h-4"/></span>
+          {isUploading ? "READING..." : "UPLOAD"}
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileUpload}
+            accept=".docx,.txt"
+            className="hidden"
+          />
+        </button>
         <div>
           <span className="block text-primary mb-1"><RefreshCw className="w-4 h-4 mx-auto"/></span>
           MEMORIZE
