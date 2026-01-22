@@ -180,17 +180,17 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
               >
                 <div 
-                  className="flex gap-2"
+                  className="flex gap-3 items-baseline"
                 >
                   {!nodes[idx].isTitle && (
                     <span 
-                      className="text-primary/40 min-w-[2.5rem] text-right"
-                      style={{ marginLeft: `${nodes[idx].indentation * 2}rem` }}
+                      className="text-primary/40 min-w-[3rem] text-right font-bold shrink-0"
+                      style={{ marginLeft: `${nodes[idx].indentation * 1.5}rem` }}
                     >
                       {getPrefix(nodes[idx].indentation, nodes, idx)}
                     </span>
                   )}
-                  <span className={nodes[idx].isTitle ? "text-lg font-bold text-primary" : ""}>
+                  <span className={`${nodes[idx].isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
                     {res.original}
                   </span>
                 </div>
