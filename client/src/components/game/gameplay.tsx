@@ -92,10 +92,19 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   // Timer logic
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (phase === "memorize" && e.code === "Space") {
-        e.preventDefault();
-        setPhase("recall");
-        setStartTime(Date.now());
+      if (phase === "memorize") {
+        // Any key stops the countdown except functional keys like Shift, Ctrl, Alt, Meta
+        if (e.key.length === 1 || e.code === "Space") {
+          e.preventDefault();
+          setPhase("recall");
+          setStartTime(Date.now());
+          
+          if (e.key.length === 1) {
+            setInput(e.key);
+          } else if (e.code === "Space") {
+            setInput(" ");
+          }
+        }
       }
     };
 
