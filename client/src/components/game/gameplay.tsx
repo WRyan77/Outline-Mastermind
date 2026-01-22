@@ -226,7 +226,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                  </div>
                  
                  <h2 
-                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4"
+                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-center"
                  >
                    {!currentNode.isTitle && (
                      <span className="text-primary/40 min-w-[3rem] text-right">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
@@ -276,7 +276,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         placeholder="Type the sequence..."
-                        className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30 pl-4"
+                        className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30"
                         autoComplete="off"
                         autoFocus
                         data-testid="input-recall"
