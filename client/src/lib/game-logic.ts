@@ -56,7 +56,19 @@ const levenshteinDistance = (a: string, b: string): number => {
 };
 
 export const parseOutline = (text: string): OutlineNode[] => {
-  const lines = text.split("\n")
+  // Pre-process text to handle missing newlines in pasted content
+  // Detects patterns like "text.I.", "textA.", "text1." and inserts newlines
+  const processedText = text
+    // "prayer.I." -> "prayer.\nI."
+    .replace(/([a-z])\.([IVXLCDM]+\.)/g, "$1.\n$2")
+    // "PrayerA." -> "Prayer\nA."
+    .replace(/([a-z])([A-Z]\.)/g, "$1\n$2")
+    // "Trinitarian2." -> "Trinitarian\n2."
+    .replace(/([a-z])([0-9]+\.)/g, "$1\n$2")
+    // "including:i." -> "including:\ni."
+    .replace(/([:])([ivxlcdm]+\.)/g, "$1\n$2");
+
+  const lines = processedText.split("\n")
     .map(line => line.trimEnd()) // Keep leading whitespace for indentation but clean trailing
     .filter((line) => line.trim().length > 0);
   if (lines.length === 0) return [];
