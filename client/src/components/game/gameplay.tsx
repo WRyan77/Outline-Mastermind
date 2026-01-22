@@ -12,27 +12,26 @@ const getPrefix = (indent: number, nodes: OutlineNode[], index: number) => {
   if (nodes[index].isTitle) return "";
   if (nodes[index].manualPrefix) return nodes[index].manualPrefix;
   
-  // Find siblings at the same indent level before this one, adjusting for title
+  // Custom logic for standard outline levels
+  // Roman numerals (indent 0), Capital letters (indent 1), Arabic numerals (indent 2), Lowercase (indent 3+)
+  
   let count = 0;
   const startIndex = nodes[0].isTitle ? 1 : 0;
   
   for (let i = startIndex; i <= index; i++) {
-    // This is a simplified version, ideally we'd track parent-child relationships
-    // but for a linear list we'll just count items at this indent level
     if (nodes[i].indentation === indent) {
-      // Check if they share the same parent (first node with lower indent above them)
-      let parentI = -1;
-      for (let j = i - 1; j >= 0; j--) {
-        if (nodes[j].indentation < indent) {
-          parentI = j;
-          break;
-        }
-      }
-      
       let parentCurrent = -1;
       for (let j = index - 1; j >= 0; j--) {
         if (nodes[j].indentation < indent) {
           parentCurrent = j;
+          break;
+        }
+      }
+      
+      let parentI = -1;
+      for (let j = i - 1; j >= 0; j--) {
+        if (nodes[j].indentation < indent) {
+          parentI = j;
           break;
         }
       }
@@ -182,10 +181,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
               >
                 <div 
                   className="flex gap-2"
-                  style={{ paddingLeft: `${nodes[idx].indentation * 1.5}rem` }}
+                  style={{ paddingLeft: `${nodes[idx].indentation * 2}rem` }}
                 >
                   {!nodes[idx].isTitle && (
-                    <span className="text-primary/40 min-w-[2rem] text-right">{getPrefix(nodes[idx].indentation, nodes, idx)}</span>
+                    <span className="text-primary/40 min-w-[2.5rem] text-right">
+                      {getPrefix(nodes[idx].indentation, nodes, idx)}
+                    </span>
                   )}
                   <span className={nodes[idx].isTitle ? "text-lg font-bold text-primary" : ""}>
                     {res.original}
