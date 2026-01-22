@@ -19,8 +19,13 @@ export function Uploader({ onStart }: UploaderProps) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const cleanInput = (rawText: string) => {
+    // Remove invisible control characters and other problematic non-printing characters
+    return rawText.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\uFEFF]/g, "");
+  };
+
   const handleStart = () => {
-    const nodes = parseOutline(text);
+    const nodes = parseOutline(cleanInput(text));
     if (nodes.length === 0) {
       toast({
         title: "Empty Outline",
@@ -55,7 +60,7 @@ export function Uploader({ onStart }: UploaderProps) {
       if (file.name.endsWith(".docx")) {
         const arrayBuffer = await file.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer });
-        setText(result.value);
+        setText(cleanInput(result.value));
       } else {
         const arrayBuffer = await file.arrayBuffer();
         const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -67,7 +72,7 @@ export function Uploader({ onStart }: UploaderProps) {
           const winDecoder = new TextDecoder("windows-1252");
           content = winDecoder.decode(arrayBuffer);
         }
-        setText(content);
+        setText(cleanInput(content));
       }
       toast({
         title: "Upload Successful",
