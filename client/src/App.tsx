@@ -16,11 +16,27 @@ function App() {
   });
 
   const handleStart = (nodes: OutlineNode[], level: number) => {
+    // Check if the first node is a title
+    let initialResults: any[] = [];
+    let initialIndex = 0;
+    
+    if (nodes.length > 0 && nodes[0].isTitle) {
+      initialResults = [{
+        nodeId: nodes[0].id,
+        original: nodes[0].text,
+        input: "",
+        score: 0,
+        accuracy: 100,
+        timeTaken: 0
+      }];
+      initialIndex = 1;
+    }
+
     setGameState({
       nodes,
-      currentIndex: 0,
+      currentIndex: initialIndex,
       score: 0,
-      results: [],
+      results: initialResults,
       status: "memorizing",
       level
     });
