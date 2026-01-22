@@ -170,7 +170,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       {/* Main Game Area */}
       <div className="flex-1 w-full flex flex-col justify-center items-center relative z-10 gap-8">
         
-        {/* Completed Outline Log */}
+        {/* Output Log */}
         <div className="w-full max-w-2xl space-y-2 opacity-60">
           <AnimatePresence>
             {results.map((res, idx) => (
@@ -179,11 +179,10 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
-                style={{ marginLeft: `${nodes[idx].indentation * 1.5}rem` }}
               >
                 <div 
                   className="flex gap-2"
-                  style={{ paddingLeft: `${nodes[idx].indentation * 2}rem` }}
+                  style={{ paddingLeft: `${nodes[idx].indentation * 1.5}rem` }}
                 >
                   {!nodes[idx].isTitle && (
                     <span className="text-primary/40 min-w-[2rem] text-right">{getPrefix(nodes[idx].indentation, nodes, idx)}</span>
