@@ -90,6 +90,19 @@ export const parseOutline = (text: string): OutlineNode[] => {
     const manualPrefix = prefixMatch ? prefixMatch[1] : null;
     const cleanText = prefixMatch ? prefixMatch[3] : line.trim();
     
+    // Auto-detect indentation from manual prefix if no physical indentation exists
+    if (indentation === 0 && manualPrefix) {
+      if (/^[IVXLCDM]+\.$/.test(manualPrefix)) {
+        indentation = 0;
+      } else if (/^[A-Z]\.$/.test(manualPrefix)) {
+        indentation = 1;
+      } else if (/^\d+\.$/.test(manualPrefix)) {
+        indentation = 2;
+      } else if (/^[a-z]\.$/.test(manualPrefix)) {
+        indentation = 3;
+      }
+    }
+
     return {
       id: `node-${index}`,
       text: cleanText,
