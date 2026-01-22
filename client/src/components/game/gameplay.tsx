@@ -29,7 +29,16 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
 
   // Timer logic
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (phase === "memorize" && e.code === "Space") {
+        e.preventDefault();
+        setPhase("recall");
+        setStartTime(Date.now());
+      }
+    };
+
     if (phase === "memorize") {
+      window.addEventListener("keydown", handleKeyDown);
       setTimeLeft(maxTime);
       const interval = setInterval(() => {
         setTimeLeft((prev) => {
@@ -42,7 +51,10 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
           return prev - 100;
         });
       }, 100);
-      return () => clearInterval(interval);
+      return () => {
+        clearInterval(interval);
+        window.removeEventListener("keydown", handleKeyDown);
+      };
     } else {
       // Focus input when entering recall phase
       setTimeout(() => inputRef.current?.focus(), 50);
