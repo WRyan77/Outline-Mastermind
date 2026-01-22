@@ -122,9 +122,29 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       </div>
 
       {/* Main Game Area */}
-      <div className="flex-1 w-full flex flex-col justify-center items-center relative z-10">
+      <div className="flex-1 w-full flex flex-col justify-center items-center relative z-10 gap-8">
         
-        {/* The Node Display (Moves up visually?) - For now keep it centered and focused */}
+        {/* Completed Outline Log */}
+        <div className="w-full max-w-2xl space-y-2 opacity-60">
+          <AnimatePresence>
+            {results.map((res, idx) => (
+              <motion.div
+                key={res.nodeId}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
+              >
+                <div style={{ paddingLeft: `${nodes[idx].indentation * 1}rem` }}>
+                  {res.original}
+                </div>
+                <div className="text-xs text-primary/50">
+                  {res.accuracy}%
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+
         <AnimatePresence mode="wait">
           {phase === "memorize" ? (
             <motion.div
