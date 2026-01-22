@@ -57,7 +57,16 @@ export function Uploader({ onStart }: UploaderProps) {
         const result = await mammoth.extractRawText({ arrayBuffer });
         setText(result.value);
       } else {
-        const content = await file.text();
+        const arrayBuffer = await file.arrayBuffer();
+        const decoder = new TextDecoder("utf-8", { fatal: true });
+        let content;
+        try {
+          content = decoder.decode(arrayBuffer);
+        } catch (e) {
+          // Fallback to Windows-1252 if UTF-8 fails or has invalid sequences
+          const winDecoder = new TextDecoder("windows-1252");
+          content = winDecoder.decode(arrayBuffer);
+        }
         setText(content);
       }
       toast({
