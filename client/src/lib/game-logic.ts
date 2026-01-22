@@ -56,19 +56,7 @@ const levenshteinDistance = (a: string, b: string): number => {
 };
 
 export const parseOutline = (text: string): OutlineNode[] => {
-  // Pre-process text to handle missing newlines in pasted content
-  // Detects patterns like "text.I.", "textA.", "text1." and inserts newlines
-  const processedText = text
-    // "prayer.I." -> "prayer.\nI."
-    .replace(/([a-z])\.([IVXLCDM]+\.)/g, "$1.\n$2")
-    // "PrayerA." -> "Prayer\nA."
-    .replace(/([a-z])([A-Z]\.)/g, "$1\n$2")
-    // "Trinitarian2." -> "Trinitarian\n2."
-    .replace(/([a-z])([0-9]+\.)/g, "$1\n$2")
-    // "including:i." -> "including:\ni."
-    .replace(/([:])([ivxlcdm]+\.)/g, "$1\n$2");
-
-  const lines = processedText.split("\n")
+  const lines = text.split("\n")
     .map(line => line.trimEnd()) // Keep leading whitespace for indentation but clean trailing
     .filter((line) => line.trim().length > 0);
   if (lines.length === 0) return [];
@@ -82,7 +70,7 @@ export const parseOutline = (text: string): OutlineNode[] => {
   const firstLineSpaces = lines[0].match(/^( *)/)?.[1].length || 0;
   const firstLineIndent = firstLineTabs > 0 ? firstLineTabs : Math.floor(firstLineSpaces / 4);
   
-  const hasTitle = !romanPattern.test(firstLine) && firstLineIndent === 0 && lines.length > 1;
+  const hasTitle = !romanPattern.test(firstLine) && firstLineIndent === 0;
 
   return lines.map((line, index) => {
     // Calculate indentation (number of tabs at start or 4 spaces)
