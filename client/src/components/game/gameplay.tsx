@@ -172,10 +172,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
 
   const currentNode = nodes[currentIndex];
 
-  if (!currentNode) {
-    onExit();
-    return null;
-  }
+  if (!currentNode) return null;
 
   const progress = ((currentIndex) / nodes.length) * 100;
 
