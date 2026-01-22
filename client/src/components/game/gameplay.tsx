@@ -87,10 +87,13 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   const [startTime, setStartTime] = useState(0);
   
   const inputRef = useRef<HTMLInputElement>(null);
-  const maxTime = getMemorizeTimeForLevel(level, nodes[currentIndex]?.text.length || 0);
+  const currentNode = nodes[currentIndex];
+  const maxTime = currentNode ? getMemorizeTimeForLevel(level, currentNode.text.length) : 0;
 
   // Timer logic
   useEffect(() => {
+    if (!currentNode) return;
+    
     const handleKeyDown = (e: KeyboardEvent) => {
       if (phase === "memorize") {
         // Any key stops the countdown except functional keys like Shift, Ctrl, Alt, Meta
