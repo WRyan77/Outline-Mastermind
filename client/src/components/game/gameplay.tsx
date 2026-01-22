@@ -87,29 +87,21 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   const [startTime, setStartTime] = useState(0);
   
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputIsReady = useRef(false);
+  const phaseRef = useRef(phase);
   const maxTime = getMemorizeTimeForLevel(level, nodes[currentIndex]?.text.length || 0);
 
-  // Timer logic
+  // Sync phase ref
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (phase === "memorize") {
-        // Any key stops the countdown except functional keys like Shift, Ctrl, Alt, Meta
-        if (e.key.length === 1 || e.code === "Space") {
-          e.preventDefault();
-          setPhase("recall");
-          setStartTime(Date.now());
-          
-          if (e.key.length === 1) {
-            setInput(e.key);
-          } else if (e.code === "Space") {
-            setInput(" ");
-          }
-        }
-      }
-    };
-
+    phaseRef.current = phase;
     if (phase === "memorize") {
-      window.addEventListener("keydown", handleKeyDown);
+      inputIsReady.current = false;
+    }
+  }, [phase]);
+
+  // Timer logic - Separate from keydown handler
+  useEffect(() => {
+    if (phase === "memorize") {
       setTimeLeft(maxTime);
       const interval = setInterval(() => {
         setTimeLeft((prev) => {
@@ -122,15 +114,44 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
           return prev - 100;
         });
       }, 100);
-      return () => {
-        clearInterval(interval);
-        window.removeEventListener("keydown", handleKeyDown);
-      };
+      return () => clearInterval(interval);
     } else {
       // Focus input when entering recall phase
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [phase, currentIndex, maxTime]);
+
+  // Persistent Keydown Listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // If input is already ready and focused, let the native input handle it
+      if (inputIsReady.current) return;
+
+      // Ignore functional keys
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key.length !== 1 && e.code !== "Space") return;
+
+      // Access phase via Ref to avoid re-binding listener
+      const currentPhase = phaseRef.current;
+
+      // If we are in memorize phase OR in recall phase but input isn't ready yet (transition gap)
+      if (currentPhase === "memorize" || (currentPhase === "recall" && !inputIsReady.current)) {
+         
+         if (currentPhase === "memorize") {
+            setPhase("recall");
+            setStartTime(Date.now());
+         }
+         
+         // Append to input state
+         // Note: e.key for space is " ", but we check code just in case
+         const char = e.key;
+         setInput(prev => prev + char);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []); // Run once and persist across renders
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -307,6 +328,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     <div className="relative">
                       <Input
                         ref={inputRef}
+                        onFocus={() => inputIsReady.current = true}
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         placeholder="Type the sequence..."
