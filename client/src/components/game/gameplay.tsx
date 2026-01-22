@@ -5,8 +5,49 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Send, Eye, EyeOff } from "lucide-react";
+import { Send, Eye, EyeOff, ChevronRight } from "lucide-react";
 import confetti from "canvas-confetti";
+
+const getPrefix = (indent: number, nodes: OutlineNode[], index: number) => {
+  // Find siblings at the same indent level before this one
+  let count = 0;
+  for (let i = 0; i <= index; i++) {
+    // This is a simplified version, ideally we'd track parent-child relationships
+    // but for a linear list we'll just count items at this indent level
+    if (nodes[i].indentation === indent) {
+      // Check if they share the same parent (first node with lower indent above them)
+      let parentI = -1;
+      for (let j = i - 1; j >= 0; j--) {
+        if (nodes[j].indentation < indent) {
+          parentI = j;
+          break;
+        }
+      }
+      
+      let parentCurrent = -1;
+      for (let j = index - 1; j >= 0; j--) {
+        if (nodes[j].indentation < indent) {
+          parentCurrent = j;
+          break;
+        }
+      }
+      
+      if (parentI === parentCurrent) count++;
+    }
+  }
+
+  if (indent === 0) {
+    const roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+    return roman[count - 1] + ".";
+  }
+  if (indent === 1) {
+    return String.fromCharCode(64 + count) + ".";
+  }
+  if (indent === 2) {
+    return count + ".";
+  }
+  return String.fromCharCode(96 + count) + ".";
+};
 
 interface GameplayProps {
   nodes: OutlineNode[];
@@ -134,7 +175,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 animate={{ opacity: 1, y: 0 }}
                 className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
               >
-                <div style={{ paddingLeft: `${nodes[idx].indentation * 1}rem` }}>
+                <div style={{ paddingLeft: `${nodes[idx].indentation * 1.5}rem` }} className="flex gap-2">
+                  <span className="text-primary/40 min-w-[2rem]">{getPrefix(nodes[idx].indentation, nodes, idx)}</span>
                   {res.original}
                 </div>
                 <div className="text-xs text-primary/50">
@@ -169,9 +211,10 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                  </div>
                  
                  <h2 
-                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed"
-                   style={{ paddingLeft: `${currentNode.indentation * 1.5}rem` }}
+                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4"
+                   style={{ paddingLeft: `${currentNode.indentation * 2}rem` }}
                  >
+                   <span className="text-primary/40">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
                    {currentNode.text}
                  </h2>
               </div>
@@ -213,7 +256,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     placeholder="Type the sequence..."
-                    className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30 pl-12"
+                    className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30 pl-4"
                     autoComplete="off"
                     autoFocus
                     data-testid="input-recall"
