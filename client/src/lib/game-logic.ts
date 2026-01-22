@@ -82,7 +82,7 @@ export const parseOutline = (text: string): OutlineNode[] => {
   const firstLineSpaces = lines[0].match(/^( *)/)?.[1].length || 0;
   const firstLineIndent = firstLineTabs > 0 ? firstLineTabs : Math.floor(firstLineSpaces / 4);
   
-  const hasTitle = !romanPattern.test(firstLine) && firstLineIndent === 0;
+  const hasTitle = !romanPattern.test(firstLine) && firstLineIndent === 0 && lines.length > 1;
 
   return lines.map((line, index) => {
     // Calculate indentation (number of tabs at start or 4 spaces)
