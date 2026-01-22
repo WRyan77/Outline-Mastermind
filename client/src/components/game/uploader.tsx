@@ -62,12 +62,17 @@ export function Uploader({ onStart }: UploaderProps) {
         let content;
         try {
           content = decoder.decode(arrayBuffer);
+          // Replace common misencoded characters from Windows-1252/Smart Quotes
+          content = content.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
         } catch (e) {
           // Fallback to Windows-1252 if UTF-8 fails or has invalid sequences
           const winDecoder = new TextDecoder("windows-1252");
           content = winDecoder.decode(arrayBuffer);
+          // Convert Windows-1252 smart quotes to standard ones
+          content = content.replace(/\u0092/g, "'").replace(/\u0091/g, "'").replace(/\u0093/g, '"').replace(/\u0094/g, '"');
         }
-        setText(content);
+        // Also handle the case where 'Õ' might have been pasted or incorrectly decoded elsewhere
+        setText(content.replace(/Õ/g, "'"));
       }
       toast({
         title: "Upload Successful",
