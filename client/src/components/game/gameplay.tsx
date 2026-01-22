@@ -61,12 +61,29 @@ interface GameplayProps {
 }
 
 export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    // Start at index 1 if the first node is a title
+    return nodes[0]?.isTitle ? 1 : 0;
+  });
   const [phase, setPhase] = useState<"memorize" | "recall">("memorize");
   const [input, setInput] = useState("");
   const [timeLeft, setTimeLeft] = useState(0);
   const [totalScore, setTotalScore] = useState(0);
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<any[]>(() => {
+    // If the first node is a title, pre-populate results so it shows in the log
+    if (nodes[0]?.isTitle) {
+      return [{
+        nodeId: nodes[0].id,
+        original: nodes[0].text,
+        input: nodes[0].text,
+        score: 0,
+        accuracy: 100,
+        timeTaken: 0,
+        isTitle: true
+      }];
+    }
+    return [];
+  });
   const [startTime, setStartTime] = useState(0);
   
   const inputRef = useRef<HTMLInputElement>(null);
@@ -172,33 +189,38 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
         {/* Output Log */}
         <div className="w-full max-w-2xl space-y-2 opacity-60">
           <AnimatePresence>
-            {results.map((res, idx) => (
-              <motion.div
-                key={res.nodeId}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
-              >
-                <div 
-                  className="flex gap-2 items-baseline"
-                  style={{ paddingLeft: `${nodes[idx].indentation * 1.5}rem` }}
+            {results.map((res, idx) => {
+              const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
+              return (
+                <motion.div
+                  key={res.nodeId}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
                 >
-                  {!nodes[idx].isTitle && (
-                    <span 
-                      className="text-primary/40 font-bold shrink-0"
-                    >
-                      {getPrefix(nodes[idx].indentation, nodes, idx)}
+                  <div 
+                    className="flex gap-2 items-baseline"
+                    style={{ paddingLeft: `${node.indentation * 1.5}rem` }}
+                  >
+                    {!node.isTitle && (
+                      <span 
+                        className="text-primary/40 font-bold shrink-0"
+                      >
+                        {getPrefix(node.indentation, nodes, nodes.indexOf(node))}
+                      </span>
+                    )}
+                    <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
+                      {res.original}
                     </span>
+                  </div>
+                  {!res.isTitle && (
+                    <div className="text-xs text-primary/50">
+                      {res.accuracy}%
+                    </div>
                   )}
-                  <span className={`${nodes[idx].isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
-                    {res.original}
-                  </span>
-                </div>
-                <div className="text-xs text-primary/50">
-                  {res.accuracy}%
-                </div>
-              </motion.div>
-            ))}
+                </motion.div>
+              );
+            })}
           </AnimatePresence>
         </div>
 
