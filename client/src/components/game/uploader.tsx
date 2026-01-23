@@ -13,7 +13,7 @@ interface UploaderProps {
 
 export function Uploader({ onStart }: UploaderProps) {
   const [text, setText] = useState("");
-  const [level, setLevel] = useState(1);
+  const [level, setLevel] = useState(7);
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
