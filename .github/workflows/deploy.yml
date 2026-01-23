@@ -31,7 +31,9 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build
-        run: npx vite build --base ./
+        run: npx vite build --base /${{ github.event.repository.name }}/
+      - name: Create 404.html for SPA routing
+        run: cp dist/public/index.html dist/public/404.html
       - name: Setup Pages
         uses: actions/configure-pages@v4
       - name: Upload artifact
