@@ -125,19 +125,20 @@ export function Uploader({ onStart }: UploaderProps) {
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={`> QUICK_START_GUIDE:
-1. PASTE or UPLOAD an outline (.txt or .docx).
-2. Use TABS or 4 SPACES for hierarchy.
-3. Roman numerals (I.), Letters (A.), and Numbers (1.) are auto-detected.
-4. SELECT difficulty and INITIATE_SEQUENCE.
-5. MEMORIZE the line, then TYPE it from memory.
+            placeholder={`> HOW TO PLAY:
+1. Paste or upload your outline here
+2. Pick a difficulty level below
+3. Memorize each line, then type it from memory
+4. Score points based on accuracy!
 
-> FORMAT_EXAMPLE:
-The Title of My Outline
-    I. First Main Point
-        A. Sub-point details
-        B. More sub-details
-    II. Second Main Point`}
+> DIFFICULTY LEVELS:
+LEVEL 1-5: Preview time (10s → 2s)
+EXPERT: No preview - pure recall
+CHEAT: Hold SHIFT+SPACE to peek (30% penalty)
+
+> FORMATTING TIPS:
+Use tabs or 4 spaces for indentation
+Prefixes like I. A. 1. are auto-detected`}
             className="min-h-[300px] font-mono text-sm bg-black/40 border-primary/20 focus:border-primary/50 resize-y"
             spellCheck={false}
           />
