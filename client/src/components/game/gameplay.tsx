@@ -301,8 +301,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       {/* Main Game Area */}
       <div className="flex-1 w-full flex flex-col justify-center items-center relative z-10 gap-8">
         
-        {/* Output Log - scrollable with max height to keep game area visible */}
-        <div className="w-full max-w-2xl space-y-2 opacity-60 max-h-32 overflow-y-auto">
+        {/* Output Log */}
+        <div className="w-full max-w-2xl space-y-2 opacity-60">
           <AnimatePresence>
             {results.map((res, idx) => {
               const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
