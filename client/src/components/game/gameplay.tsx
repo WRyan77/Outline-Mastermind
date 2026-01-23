@@ -62,18 +62,55 @@ interface GameplayProps {
 }
 
 export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
+  // Progressive Expert Mode (level 7) - calculate hierarchy levels
+  const isProgressiveMode = level === 7;
+  const maxHierarchyLevel = Math.max(...nodes.map(n => n.indentation));
+  
+  // Get nodes at a specific hierarchy level (for progressive mode)
+  const getNodesAtLevel = (hierarchyLevel: number) => {
+    return nodes.filter(n => !n.isTitle && n.indentation === hierarchyLevel);
+  };
+  
+  // Find first non-empty hierarchy level for progressive mode
+  const findFirstNonEmptyLevel = () => {
+    for (let lvl = 0; lvl <= maxHierarchyLevel; lvl++) {
+      if (getNodesAtLevel(lvl).length > 0) return lvl;
+    }
+    return 0;
+  };
+  
+  // Find next non-empty hierarchy level
+  const findNextNonEmptyLevel = (currentLevel: number) => {
+    for (let lvl = currentLevel + 1; lvl <= maxHierarchyLevel; lvl++) {
+      if (getNodesAtLevel(lvl).length > 0) return lvl;
+    }
+    return -1; // No more levels
+  };
+  
+  // Progressive mode state - start at first non-empty level
+  const [currentHierarchyLevel, setCurrentHierarchyLevel] = useState(() => 
+    isProgressiveMode ? findFirstNonEmptyLevel() : 0
+  );
+  const [progressivePhase, setProgressivePhase] = useState<"playing" | "levelSummary">("playing");
+  const [levelAccuracy, setLevelAccuracy] = useState(0);
+  const [progressiveIndexInLevel, setProgressiveIndexInLevel] = useState(0);
+  
+  // Get current node set based on mode
+  const currentLevelNodes = isProgressiveMode ? getNodesAtLevel(currentHierarchyLevel) : nodes;
+  
   const [currentIndex, setCurrentIndex] = useState(() => {
-    // Start at index 1 if the first node is a title
-    return nodes[0]?.isTitle ? 1 : 0;
+    // Start at index 1 if the first node is a title (non-progressive mode)
+    if (!isProgressiveMode && nodes[0]?.isTitle) return 1;
+    return 0;
   });
   
-  // In Expert level (6) and Cheat mode (7), we skip the memorization phase completely
+  // In Expert levels (6, 7), we skip the memorization phase completely
   const [phase, setPhase] = useState<"memorize" | "recall" | "showCorrect" | "retry">(level >= 6 ? "recall" : "memorize");
   const [input, setInput] = useState("");
   const [timeLeft, setTimeLeft] = useState(0);
   const [totalScore, setTotalScore] = useState(0);
   
-  // Cheat mode (level 7) state
+  // Hint feature state
   const [isShowingGhost, setIsShowingGhost] = useState(false);
   const [usedCheatOnCurrentNode, setUsedCheatOnCurrentNode] = useState(false);
   
@@ -101,7 +138,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const inputIsReady = useRef(false);
   const phaseRef = useRef(phase);
-  const maxTime = getMemorizeTimeForLevel(level, nodes[currentIndex]?.text.length || 0);
+  
+  // Calculate maxTime based on actual current node (handles both modes)
+  const actualCurrentNode = isProgressiveMode 
+    ? currentLevelNodes[progressiveIndexInLevel]
+    : nodes[currentIndex];
+  const maxTime = getMemorizeTimeForLevel(level, actualCurrentNode?.text.length || 0);
 
   // Sync phase ref
   useEffect(() => {
@@ -214,7 +256,13 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     
-    const currentNode = nodes[currentIndex];
+    // Get current node based on mode
+    const currentNode = isProgressiveMode 
+      ? currentLevelNodes[progressiveIndexInLevel]
+      : nodes[currentIndex];
+    
+    if (!currentNode) return;
+    
     const timeTaken = Date.now() - startTime;
     let { score, accuracy } = calculateScore(currentNode.text, input, timeTaken, maxTime);
     
@@ -235,8 +283,6 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     }
     
     // Record the result - one result per node
-    // For retry attempts, we use the retry accuracy for scoring (retry is a second chance)
-    // The penalty for retrying is that you can't achieve 100,000 points
     const newResults = [...results, {
       nodeId: currentNode.id,
       original: currentNode.text,
@@ -245,8 +291,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       accuracy,
       timeTaken,
       usedCheat: usedCheatOnCurrentNode,
-      wasRetried: isRetryAttempt, // Flag to show this node needed a retry
-      firstAttemptAccuracy: isRetryAttempt ? lastAttemptAccuracy : accuracy
+      wasRetried: isRetryAttempt,
+      firstAttemptAccuracy: isRetryAttempt ? lastAttemptAccuracy : accuracy,
+      hierarchyLevel: currentNode.indentation
     }];
     setResults(newResults);
     setTotalScore(prev => prev + score);
@@ -265,13 +312,43 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       }
     }
 
+    // Progressive Mode Logic
+    if (isProgressiveMode) {
+      const nextIndexInLevel = progressiveIndexInLevel + 1;
+      
+      // Check if we've completed all nodes at current hierarchy level
+      if (nextIndexInLevel >= currentLevelNodes.length) {
+        // Calculate average accuracy for this hierarchy level
+        const levelResults = newResults.filter(r => r.hierarchyLevel === currentHierarchyLevel && !r.isTitle);
+        const avgAccuracy = levelResults.length > 0 
+          ? Math.round(levelResults.reduce((sum, r) => sum + r.accuracy, 0) / levelResults.length)
+          : 0;
+        
+        setLevelAccuracy(avgAccuracy);
+        setProgressivePhase("levelSummary");
+        setInput("");
+        setUsedCheatOnCurrentNode(false);
+        setIsShowingGhost(false);
+        setIsRetryAttempt(false);
+        return;
+      }
+      
+      // Move to next node in current level
+      setProgressiveIndexInLevel(nextIndexInLevel);
+      setPhase("recall");
+      setInput("");
+      setUsedCheatOnCurrentNode(false);
+      setIsShowingGhost(false);
+      setIsRetryAttempt(false);
+      setStartTime(Date.now());
+      return;
+    }
+
+    // Standard mode logic
     const totalPossiblePoints = nodes.length * 100;
-    // Calculate score from accumulated scores (consistent with totalScore)
     const currentPoints = newResults.reduce((acc, res) => acc + res.score, 0);
     const allPerfect = newResults.every(res => res.accuracy === 100 && !res.usedCheat && !res.wasRetried);
     
-    // Normalize score to 100,000 max. 
-    // It's only 100,000 if allPerfect is true and no cheats or retries were used.
     let finalScore = Math.round((currentPoints / totalPossiblePoints) * 100000);
     if (!allPerfect && finalScore >= 100000) {
       finalScore = 99999;
@@ -291,28 +368,80 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     }
   };
   
+  // Handle advancing to next hierarchy level or ending in progressive mode
+  const handleProgressiveContinue = () => {
+    const nextLevel = findNextNonEmptyLevel(currentHierarchyLevel);
+    
+    if (levelAccuracy >= 95 && nextLevel !== -1) {
+      // Advance to next non-empty hierarchy level
+      setCurrentHierarchyLevel(nextLevel);
+      setProgressiveIndexInLevel(0);
+      setProgressivePhase("playing");
+      setPhase("recall");
+      setStartTime(Date.now());
+      if (!isMuted) sounds.success();
+    } else {
+      // End the game - calculate final score
+      const totalTestedNodes = results.filter(r => !r.isTitle).length;
+      const totalPossiblePoints = totalTestedNodes * 100;
+      const currentPoints = results.reduce((acc, res) => res.isTitle ? acc : acc + res.score, 0);
+      const allPerfect = results.filter(r => !r.isTitle).every(res => res.accuracy === 100 && !res.usedCheat && !res.wasRetried);
+      
+      let finalScore = totalPossiblePoints > 0 
+        ? Math.round((currentPoints / totalPossiblePoints) * 100000)
+        : 0;
+      if (!allPerfect && finalScore >= 100000) {
+        finalScore = 99999;
+      }
+      
+      onComplete(finalScore, results);
+    }
+  };
+  
+  // Get current node based on mode
+  const currentNode = isProgressiveMode 
+    ? currentLevelNodes[progressiveIndexInLevel]
+    : nodes[currentIndex];
+  
   // Get the ghost text to show (remaining characters the user hasn't typed yet)
   const getGhostText = () => {
+    if (!currentNode) return "";
     const fullAnswer = currentNode.text;
     if (input.length >= fullAnswer.length) return "";
     return fullAnswer.substring(input.length);
   };
 
-  const currentNode = nodes[currentIndex];
+  // Calculate progress based on mode
+  const progress = isProgressiveMode
+    ? currentLevelNodes.length > 0 
+      ? ((progressiveIndexInLevel) / currentLevelNodes.length) * 100
+      : 0
+    : ((currentIndex) / nodes.length) * 100;
+  
+  // Get hierarchy level label
+  const getHierarchyLabel = (level: number) => {
+    const labels = ["I. MAIN HEADINGS", "A. SUBHEADINGS", "1. DETAILS", "a. SUB-DETAILS"];
+    return labels[level] || `LEVEL ${level + 1}`;
+  };
 
-  if (!currentNode) return null;
-
-  const progress = ((currentIndex) / nodes.length) * 100;
+  if (!currentNode && progressivePhase !== "levelSummary") return null;
 
   return (
     <div className="flex flex-col items-center justify-between min-h-screen py-8 px-4 w-full max-w-4xl mx-auto relative overflow-hidden">
       {/* Top Bar: Progress & Score */}
       <div className="w-full flex justify-between items-center mb-8 bg-card/30 p-4 rounded-lg border border-border backdrop-blur-sm z-10">
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-mono text-muted-foreground">PROGRESS_STATUS</span>
+          <span className="text-xs font-mono text-muted-foreground">
+            {isProgressiveMode ? getHierarchyLabel(currentHierarchyLevel) : "PROGRESS_STATUS"}
+          </span>
           <div className="flex items-center gap-2">
              <Progress value={progress} className="w-32 h-2" />
-             <span className="text-sm font-mono">{currentIndex + 1}/{nodes.length}</span>
+             <span className="text-sm font-mono">
+               {isProgressiveMode 
+                 ? `${progressiveIndexInLevel + 1}/${currentLevelNodes.length}`
+                 : `${currentIndex + 1}/${nodes.length}`
+               }
+             </span>
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -377,7 +506,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
         </div>
 
         <AnimatePresence mode="wait">
-          {phase === "memorize" && (
+          {phase === "memorize" && currentNode && (
             <motion.div
               key="memorize"
               initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
@@ -399,7 +528,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                    className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
                  >
                    {!currentNode.isTitle && (
-                     <span className="text-primary/40 text-right">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
+                     <span className="text-primary/40 text-right">{getPrefix(currentNode.indentation, nodes, nodes.indexOf(currentNode))}</span>
                    )}
                    <span className={`text-left ${currentNode.isTitle ? "text-primary glow-text" : ""}`}>
                     {currentNode.text}
@@ -418,7 +547,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
             </motion.div>
           )}
 
-          {phase === "showCorrect" && (
+          {phase === "showCorrect" && currentNode && (
             <motion.div
               key="showCorrect"
               initial={{ opacity: 0, scale: 0.9 }}
@@ -438,7 +567,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                    className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
                  >
                    {!currentNode.isTitle && (
-                     <span className="text-primary/40 text-right">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
+                     <span className="text-primary/40 text-right">
+                       {getPrefix(currentNode.indentation, nodes, nodes.indexOf(currentNode))}
+                     </span>
                    )}
                    <span className="text-left text-primary">
                     {currentNode.text}
@@ -461,7 +592,71 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
             </motion.div>
           )}
 
-          {(phase === "recall" || phase === "retry") && (
+          {/* Progressive Mode Level Summary */}
+          {isProgressiveMode && progressivePhase === "levelSummary" && (
+            <motion.div
+              key="levelSummary"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.3 }}
+              className="text-center space-y-8 max-w-2xl w-full"
+            >
+              <div className="flex items-center justify-center gap-2 mb-4">
+                <ChevronRight className="w-5 h-5 text-primary" />
+                <span className="text-xs font-mono tracking-widest text-primary">LEVEL_COMPLETE</span>
+              </div>
+              
+              <div className="relative p-8 bg-black/40 border-y border-primary/20 backdrop-blur-md space-y-6">
+                <div className="text-lg font-mono text-muted-foreground">
+                  {getHierarchyLabel(currentHierarchyLevel)}
+                </div>
+                
+                <div className={`text-6xl font-bold font-mono ${levelAccuracy >= 95 ? 'text-green-400' : 'text-destructive'}`}>
+                  {levelAccuracy}%
+                </div>
+                
+                <div className="text-sm font-mono text-muted-foreground">
+                  {(() => {
+                    const nextLvl = findNextNonEmptyLevel(currentHierarchyLevel);
+                    if (levelAccuracy >= 95) {
+                      return nextLvl !== -1 
+                        ? "EXCELLENT! ADVANCING TO NEXT LEVEL..." 
+                        : "PERFECT! ALL LEVELS COMPLETE!";
+                    }
+                    return "ACCURACY BELOW 95% - SESSION ENDING";
+                  })()}
+                </div>
+
+                <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
+                  <div 
+                    className={`h-full ${levelAccuracy >= 95 ? 'bg-green-400' : 'bg-destructive'}`}
+                    style={{ width: `${levelAccuracy}%` }}
+                  />
+                </div>
+              </div>
+
+              <Button
+                onClick={handleProgressiveContinue}
+                className={`font-mono ${
+                  levelAccuracy >= 95 && findNextNonEmptyLevel(currentHierarchyLevel) !== -1
+                    ? 'bg-green-500 hover:bg-green-600 text-white'
+                    : 'bg-primary hover:bg-primary/90'
+                }`}
+                data-testid="button-progressive-continue"
+              >
+                {(() => {
+                  const nextLvl = findNextNonEmptyLevel(currentHierarchyLevel);
+                  if (levelAccuracy >= 95 && nextLvl !== -1) {
+                    return `ADVANCE TO ${getHierarchyLabel(nextLvl)}`;
+                  }
+                  return 'VIEW RESULTS';
+                })()}
+              </Button>
+            </motion.div>
+          )}
+
+          {(phase === "recall" || phase === "retry") && progressivePhase === "playing" && currentNode && (
             <motion.div
               key={phase}
               initial={{ opacity: 0, scale: 0.95 }}
@@ -476,6 +671,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 </span>
                 {phase === "retry" && (
                   <span className="text-xs font-mono tracking-widest opacity-60">• TRY AGAIN</span>
+                )}
+                {isProgressiveMode && (
+                  <span className="text-xs font-mono tracking-widest opacity-60">• {getHierarchyLabel(currentHierarchyLevel)}</span>
                 )}
               </div>
 
