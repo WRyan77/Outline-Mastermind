@@ -500,7 +500,46 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
           isProgressiveMode && progressivePhase === "levelIntro" ? "opacity-0" : "opacity-60"
         }`}>
           <AnimatePresence>
-            {results.map((res, idx) => {
+            {results.filter((res, idx) => {
+              if (!isProgressiveMode) return true;
+              
+              const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
+              
+              // Only show nodes up to the current hierarchy level
+              if (node.indentation > currentHierarchyLevel) return false;
+              
+              // For the current hierarchy level, only show nodes that are ancestors of the current node
+              // or nodes that have already been completed in this round
+              if (node.indentation === currentHierarchyLevel) {
+                const currentLevelNodes = getNodesAtLevel(currentHierarchyLevel);
+                const currentIndexInLevel = currentLevelNodes.findIndex(n => n.id === currentNode?.id);
+                const resIndexInLevel = currentLevelNodes.findIndex(n => n.id === node.id);
+                return resIndexInLevel <= progressiveIndexInLevel;
+              }
+              
+              // For parent levels, only show the "active" ancestor branch
+              if (node.indentation < currentHierarchyLevel) {
+                // Find if this node is a parent of the current node
+                const currentNodeIdx = nodes.findIndex(n => n.id === currentNode?.id);
+                const resNodeIdx = nodes.findIndex(n => n.id === node.id);
+                
+                if (resNodeIdx > currentNodeIdx) return false;
+                
+                // Find next node at the same or higher level than resNode
+                let nextSiblingIdx = -1;
+                for (let i = resNodeIdx + 1; i < nodes.length; i++) {
+                  if (nodes[i].indentation <= node.indentation) {
+                    nextSiblingIdx = i;
+                    break;
+                  }
+                }
+                
+                // If current node is between resNode and its next sibling, then resNode is an ancestor
+                return currentNodeIdx >= resNodeIdx && (nextSiblingIdx === -1 || currentNodeIdx < nextSiblingIdx);
+              }
+              
+              return true;
+            }).map((res, idx) => {
               const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
               return (
                 <motion.div
