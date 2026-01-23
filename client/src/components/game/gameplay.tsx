@@ -449,7 +449,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   // Get hierarchy level label
   const getHierarchyLabel = (level: number) => {
     const labels = ["I. MAIN HEADINGS", "A. SUBHEADINGS", "1. DETAILS", "a. SUB-DETAILS"];
-    return labels[level] || `LEVEL ${level + 1}`;
+    return labels[level] || `LVL ${level + 1} SUB-DETAILS`;
   };
 
   if (!currentNode && progressivePhase !== "levelSummary") return null;

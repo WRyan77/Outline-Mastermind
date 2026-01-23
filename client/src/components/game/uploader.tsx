@@ -125,9 +125,9 @@ export function Uploader({ onStart }: UploaderProps) {
 4. Score points based on accuracy!
 
 > DIFFICULTY LEVELS:
+PROGRESSIVE LEARNING: Test by hierarchy level (95% to advance)
 LEVEL 1-5: Preview time (10s → 2s)
 EXPERT: No preview - pure recall
-PROGRESSIVE EXPERT: Test by hierarchy level (95% to advance)
 
 > HINT SYSTEM:
 Hold SHIFT+SPACE to peek at any level (30% penalty)
@@ -147,13 +147,13 @@ Prefixes like I. A. 1. are auto-detected`}
                   onChange={(e) => setLevel(Number(e.target.value))}
                   className="bg-black/40 border border-primary/20 rounded px-2 py-1 font-mono text-sm focus:outline-none focus:border-primary text-foreground"
                 >
+                  <option value={7}>PROGRESSIVE LEARNING</option>
                   <option value={1}>LEVEL 1 (10s)</option>
                   <option value={2}>LEVEL 2 (8s)</option>
                   <option value={3}>LEVEL 3 (6s)</option>
                   <option value={4}>LEVEL 4 (4s)</option>
                   <option value={5}>LEVEL 5 (2s)</option>
                   <option value={6}>EXPERT (NO PREVIEW)</option>
-                  <option value={7}>PROGRESSIVE EXPERT</option>
                 </select>
              </div>
             <Button 
