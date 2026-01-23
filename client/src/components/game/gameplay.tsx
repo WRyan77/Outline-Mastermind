@@ -419,8 +419,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                         autoFocus
                         data-testid="input-recall"
                       />
-                      {/* Ghost text overlay for Cheat mode - only shows when user has started typing */}
-                      {level === 7 && isShowingGhost && input.length > 0 && (
+                      {/* Ghost text overlay for Cheat mode - shows even when input is empty */}
+                      {level === 7 && isShowingGhost && (
                         <div className="absolute inset-0 flex items-center pointer-events-none px-3 h-16">
                           <span className="text-lg md:text-xl font-mono text-transparent">{input}</span>
                           <span className="text-lg md:text-xl font-mono text-primary/40">{getGhostText()}</span>
