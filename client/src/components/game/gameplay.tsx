@@ -108,6 +108,14 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     if (!isMuted) sounds.transition();
   }, [phase, isMuted]);
 
+  // Shared function to transition from memorize to recall
+  const startRecallPhase = () => {
+    if (phaseRef.current === "memorize") {
+      setPhase("recall");
+      setStartTime(Date.now());
+    }
+  };
+
   // Timer logic - Separate from keydown handler
   useEffect(() => {
     if (phase === "memorize") {
@@ -116,8 +124,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
         setTimeLeft((prev) => {
           if (prev <= 100) {
             clearInterval(interval);
-            setPhase("recall");
-            setStartTime(Date.now());
+            startRecallPhase();
             return 0;
           }
           return prev - 100;
@@ -147,8 +154,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       if (currentPhase === "memorize" || (currentPhase === "recall" && !inputIsReady.current)) {
          
          if (currentPhase === "memorize") {
-            setPhase("recall");
-            setStartTime(Date.now());
+            startRecallPhase();
          }
          
          // Append to input state
@@ -347,11 +353,14 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               exit={{ opacity: 0, y: -20, filter: "blur(5px)" }}
               transition={{ duration: 0.3 }}
-              className="text-center space-y-8 max-w-2xl w-full"
+              className="text-center space-y-8 max-w-2xl w-full cursor-pointer"
+              onClick={startRecallPhase}
+              data-testid="area-memorize-tap"
             >
               <div className="flex items-center justify-center gap-2 text-primary/60 mb-4 animate-pulse">
                 <Eye className="w-5 h-5" />
                 <span className="text-xs font-mono tracking-widest">MEMORIZE_SEQUENCE</span>
+                <span className="text-xs font-mono tracking-widest opacity-60">• TAP TO CONTINUE</span>
               </div>
               
               <div className="relative p-12 bg-black/40 border-y border-primary/20 backdrop-blur-md">
