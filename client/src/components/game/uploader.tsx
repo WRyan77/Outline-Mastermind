@@ -168,7 +168,7 @@ Prefixes like I. A. 1. are auto-detected`}
         </div>
       </Card>
       
-      <div className="grid grid-cols-3 gap-4 w-full text-center text-xs font-mono text-muted-foreground opacity-50">
+      <div className="grid grid-cols-2 gap-4 w-full text-center text-xs font-mono text-muted-foreground opacity-50">
         <button 
           onClick={() => fileInputRef.current?.click()}
           className="flex flex-col items-center gap-1 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
@@ -184,10 +184,6 @@ Prefixes like I. A. 1. are auto-detected`}
             className="hidden"
           />
         </button>
-        <div>
-          <span className="block text-primary mb-1"><RefreshCw className="w-4 h-4 mx-auto"/></span>
-          MEMORIZE
-        </div>
         <div>
           <span className="block text-primary mb-1"><FileText className="w-4 h-4 mx-auto"/></span>
           RECALL
