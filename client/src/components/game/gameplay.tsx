@@ -67,11 +67,15 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     return nodes[0]?.isTitle ? 1 : 0;
   });
   
-  // In Expert level (6), we skip the memorization phase completely
-  const [phase, setPhase] = useState<"memorize" | "recall">(level === 6 ? "recall" : "memorize");
+  // In Expert level (6) and Cheat mode (7), we skip the memorization phase completely
+  const [phase, setPhase] = useState<"memorize" | "recall">(level >= 6 ? "recall" : "memorize");
   const [input, setInput] = useState("");
   const [timeLeft, setTimeLeft] = useState(0);
   const [totalScore, setTotalScore] = useState(0);
+  
+  // Cheat mode (level 7) state
+  const [isShowingGhost, setIsShowingGhost] = useState(false);
+  const [usedCheatOnCurrentNode, setUsedCheatOnCurrentNode] = useState(false);
   const [results, setResults] = useState<any[]>(() => {
     // If the first node is a title, pre-populate results so it shows in the log
     if (nodes[0]?.isTitle) {
@@ -158,12 +162,44 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []); // Run once and persist across renders
 
+  // Cheat mode (level 7): Shift+Space to show ghost text
+  useEffect(() => {
+    if (level !== 7) return;
+
+    const handleCheatKeyDown = (e: KeyboardEvent) => {
+      // Only activate when input is focused and ready
+      if (e.shiftKey && e.code === "Space" && phase === "recall" && inputIsReady.current) {
+        e.preventDefault();
+        setIsShowingGhost(true);
+        setUsedCheatOnCurrentNode(true);
+      }
+    };
+
+    const handleCheatKeyUp = (e: KeyboardEvent) => {
+      if (e.code === "Space" || e.key === "Shift") {
+        setIsShowingGhost(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleCheatKeyDown);
+    window.addEventListener("keyup", handleCheatKeyUp);
+    return () => {
+      window.removeEventListener("keydown", handleCheatKeyDown);
+      window.removeEventListener("keyup", handleCheatKeyUp);
+    };
+  }, [level, phase]);
+
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     
     const currentNode = nodes[currentIndex];
     const timeTaken = Date.now() - startTime;
-    const { score, accuracy } = calculateScore(currentNode.text, input, timeTaken, maxTime);
+    let { score, accuracy } = calculateScore(currentNode.text, input, timeTaken, maxTime);
+    
+    // Apply cheat penalty: reduce score by 30% if cheat was used on this node
+    if (usedCheatOnCurrentNode) {
+      score = Math.round(score * 0.7);
+    }
     
     const newResults = [...results, {
       nodeId: currentNode.id,
@@ -171,7 +207,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       input,
       score,
       accuracy,
-      timeTaken
+      timeTaken,
+      usedCheat: usedCheatOnCurrentNode
     }];
     setResults(newResults);
     setTotalScore(prev => prev + score);
@@ -191,11 +228,15 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     }
 
     const totalPossiblePoints = nodes.length * 100;
-    const currentPoints = newResults.reduce((acc, res) => acc + res.accuracy, 0);
-    const allPerfect = newResults.every(res => res.accuracy === 100);
+    // Apply 30% penalty to accuracy for nodes where cheat was used
+    const currentPoints = newResults.reduce((acc, res) => {
+      const effectiveAccuracy = res.usedCheat ? res.accuracy * 0.7 : res.accuracy;
+      return acc + effectiveAccuracy;
+    }, 0);
+    const allPerfect = newResults.every(res => res.accuracy === 100 && !res.usedCheat);
     
     // Normalize score to 100,000 max. 
-    // It's only 100,000 if allPerfect is true.
+    // It's only 100,000 if allPerfect is true and no cheats were used.
     let finalScore = Math.round((currentPoints / totalPossiblePoints) * 100000);
     if (!allPerfect && finalScore >= 100000) {
       finalScore = 99999;
@@ -203,12 +244,21 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
 
     if (currentIndex < nodes.length - 1) {
       setCurrentIndex(prev => prev + 1);
-      setPhase(level === 6 ? "recall" : "memorize");
+      setPhase(level >= 6 ? "recall" : "memorize");
       setInput("");
       setTotalScore(finalScore);
+      setUsedCheatOnCurrentNode(false);
+      setIsShowingGhost(false);
     } else {
       onComplete(finalScore, newResults);
     }
+  };
+  
+  // Get the ghost text to show (remaining characters the user hasn't typed yet)
+  const getGhostText = () => {
+    const fullAnswer = currentNode.text;
+    if (input.length >= fullAnswer.length) return "";
+    return fullAnswer.substring(input.length);
   };
 
   const currentNode = nodes[currentIndex];
@@ -363,12 +413,19 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                         onFocus={() => inputIsReady.current = true}
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
-                        placeholder="Type the sequence..."
+                        placeholder={level === 7 ? "Type... (SHIFT+SPACE to peek)" : "Type the sequence..."}
                         className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30"
                         autoComplete="off"
                         autoFocus
                         data-testid="input-recall"
                       />
+                      {/* Ghost text overlay for Cheat mode - only shows when user has started typing */}
+                      {level === 7 && isShowingGhost && input.length > 0 && (
+                        <div className="absolute inset-0 flex items-center pointer-events-none px-3 h-16">
+                          <span className="text-lg md:text-xl font-mono text-transparent">{input}</span>
+                          <span className="text-lg md:text-xl font-mono text-primary/40">{getGhostText()}</span>
+                        </div>
+                      )}
                       <Button 
                         type="submit" 
                         size="icon" 

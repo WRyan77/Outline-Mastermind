@@ -156,6 +156,7 @@ The Title of My Outline
                   <option value={4}>LEVEL 4 (4s)</option>
                   <option value={5}>LEVEL 5 (2s)</option>
                   <option value={6}>EXPERT (NO PREVIEW)</option>
+                  <option value={7}>CHEAT (SHIFT+SPACE PEEK)</option>
                 </select>
              </div>
             <Button 
