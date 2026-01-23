@@ -189,6 +189,27 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     }
   }, [phase]);
 
+  // Space bar support for "Begin Level" and "Continue" screens
+  useEffect(() => {
+    const handleSpaceKeyDown = (e: KeyboardEvent) => {
+      if (e.code === "Space" && !e.shiftKey) {
+        // Find if any button that "starts" or "continues" is visible and not in 'playing' phase
+        if (isProgressiveMode) {
+          if (progressivePhase === "levelIntro") {
+            e.preventDefault();
+            handleStartLevel();
+          } else if (progressivePhase === "levelSummary") {
+            e.preventDefault();
+            handleProgressiveContinue();
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleSpaceKeyDown);
+    return () => window.removeEventListener("keydown", handleSpaceKeyDown);
+  }, [progressivePhase, currentHierarchyLevel, levelAccuracy]);
+
   // Shared function to transition from memorize to recall
   const startRecallPhase = () => {
     if (phaseRef.current === "memorize") {
