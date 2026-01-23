@@ -68,7 +68,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   });
   
   // In Expert level (6) and Cheat mode (7), we skip the memorization phase completely
-  const [phase, setPhase] = useState<"memorize" | "recall">(level >= 6 ? "recall" : "memorize");
+  const [phase, setPhase] = useState<"memorize" | "recall" | "showCorrect" | "retry">(level >= 6 ? "recall" : "memorize");
   const [input, setInput] = useState("");
   const [timeLeft, setTimeLeft] = useState(0);
   const [totalScore, setTotalScore] = useState(0);
@@ -76,6 +76,10 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   // Cheat mode (level 7) state
   const [isShowingGhost, setIsShowingGhost] = useState(false);
   const [usedCheatOnCurrentNode, setUsedCheatOnCurrentNode] = useState(false);
+  
+  // Retry state for answers below 90%
+  const [isRetryAttempt, setIsRetryAttempt] = useState(false);
+  const [lastAttemptAccuracy, setLastAttemptAccuracy] = useState(0);
   const [results, setResults] = useState<any[]>(() => {
     // If the first node is a title, pre-populate results so it shows in the log
     if (nodes[0]?.isTitle) {
@@ -102,11 +106,25 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   // Sync phase ref
   useEffect(() => {
     phaseRef.current = phase;
-    if (phase === "memorize") {
+    if (phase === "memorize" || phase === "showCorrect") {
       inputIsReady.current = false;
     }
-    if (!isMuted) sounds.transition();
+    if (phase !== "showCorrect" && !isMuted) sounds.transition();
   }, [phase, isMuted]);
+
+  // Timer for showCorrect phase - show correct answer for 3 seconds then allow retry
+  useEffect(() => {
+    if (phase === "showCorrect") {
+      const timer = setTimeout(() => {
+        setPhase("retry");
+        setInput("");
+        setStartTime(Date.now());
+      }, 3000);
+      return () => clearTimeout(timer);
+    } else if (phase === "retry") {
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  }, [phase]);
 
   // Shared function to transition from memorize to recall
   const startRecallPhase = () => {
@@ -207,6 +225,20 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       score = Math.round(score * 0.7);
     }
     
+    // If this is NOT a retry attempt and accuracy is below 90%, trigger retry flow
+    // Don't record the failed attempt - only the retry will be recorded
+    if (!isRetryAttempt && accuracy < 90) {
+      // Play failure sound and show correct answer
+      if (!isMuted) sounds.failure();
+      setLastAttemptAccuracy(accuracy);
+      setIsRetryAttempt(true);
+      setPhase("showCorrect");
+      return;
+    }
+    
+    // Record the result - one result per node
+    // For retry attempts, we use the retry accuracy for scoring (retry is a second chance)
+    // The penalty for retrying is that you can't achieve 100,000 points
     const newResults = [...results, {
       nodeId: currentNode.id,
       original: currentNode.text,
@@ -214,40 +246,40 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       score,
       accuracy,
       timeTaken,
-      usedCheat: usedCheatOnCurrentNode
+      usedCheat: usedCheatOnCurrentNode,
+      wasRetried: isRetryAttempt, // Flag to show this node needed a retry
+      firstAttemptAccuracy: isRetryAttempt ? lastAttemptAccuracy : accuracy
     }];
     setResults(newResults);
     setTotalScore(prev => prev + score);
     
-    // Confetti for perfect/good answers
+    // Confetti for good answers
     if (accuracy >= 90) {
       if (!isMuted) sounds.success();
-      confetti({
-        particleCount: 30,
-        spread: 50,
-        origin: { y: 0.8 },
-        colors: ['#0ea5e9', '#22d3ee', '#ffffff'],
-        disableForReducedMotion: true
-      });
-    } else {
-      if (!isMuted) sounds.failure();
+      if (!isRetryAttempt) {
+        confetti({
+          particleCount: 30,
+          spread: 50,
+          origin: { y: 0.8 },
+          colors: ['#0ea5e9', '#22d3ee', '#ffffff'],
+          disableForReducedMotion: true
+        });
+      }
     }
 
     const totalPossiblePoints = nodes.length * 100;
-    // Apply 30% penalty to accuracy for nodes where cheat was used
-    const currentPoints = newResults.reduce((acc, res) => {
-      const effectiveAccuracy = res.usedCheat ? res.accuracy * 0.7 : res.accuracy;
-      return acc + effectiveAccuracy;
-    }, 0);
-    const allPerfect = newResults.every(res => res.accuracy === 100 && !res.usedCheat);
+    // Calculate score from accumulated scores (consistent with totalScore)
+    const currentPoints = newResults.reduce((acc, res) => acc + res.score, 0);
+    const allPerfect = newResults.every(res => res.accuracy === 100 && !res.usedCheat && !res.wasRetried);
     
     // Normalize score to 100,000 max. 
-    // It's only 100,000 if allPerfect is true and no cheats were used.
+    // It's only 100,000 if allPerfect is true and no cheats or retries were used.
     let finalScore = Math.round((currentPoints / totalPossiblePoints) * 100000);
     if (!allPerfect && finalScore >= 100000) {
       finalScore = 99999;
     }
 
+    // Move to next node
     if (currentIndex < nodes.length - 1) {
       setCurrentIndex(prev => prev + 1);
       setPhase(level >= 6 ? "recall" : "memorize");
@@ -255,6 +287,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       setTotalScore(finalScore);
       setUsedCheatOnCurrentNode(false);
       setIsShowingGhost(false);
+      setIsRetryAttempt(false);
     } else {
       onComplete(finalScore, newResults);
     }
@@ -346,7 +379,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
         </div>
 
         <AnimatePresence mode="wait">
-          {phase === "memorize" ? (
+          {phase === "memorize" && (
             <motion.div
               key="memorize"
               initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
@@ -364,13 +397,6 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
               </div>
               
               <div className="relative p-12 bg-black/40 border-y border-primary/20 backdrop-blur-md">
-                 {/* Indentation Visual Guide - REMOVED for clean memorize phase */}
-                 <div className="absolute left-4 top-0 bottom-0 flex gap-2 py-4 opacity-20 hidden">
-                    {Array.from({ length: currentNode.indentation }).map((_, i) => (
-                      <div key={i} className="w-px h-full bg-primary" />
-                    ))}
-                 </div>
-                 
                  <h2 
                    className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
                  >
@@ -383,7 +409,6 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                  </h2>
               </div>
 
-              {/* Countdown Timer Bar */}
               <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
                 <motion.div 
                   className="h-full bg-primary"
@@ -393,65 +418,107 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 />
               </div>
             </motion.div>
-          ) : (
+          )}
+
+          {phase === "showCorrect" && (
             <motion.div
-              key="recall"
+              key="showCorrect"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.3 }}
+              className="text-center space-y-6 max-w-2xl w-full"
+            >
+              <div className="flex items-center justify-center gap-2 text-destructive/80 mb-4">
+                <Eye className="w-5 h-5" />
+                <span className="text-xs font-mono tracking-widest">REVIEW_CORRECT_ANSWER</span>
+                <span className="text-xs font-mono tracking-widest opacity-60">• {lastAttemptAccuracy}% ACCURACY</span>
+              </div>
+              
+              <div className="relative p-12 bg-destructive/10 border-y border-destructive/30 backdrop-blur-md">
+                 <h2 
+                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
+                 >
+                   {!currentNode.isTitle && (
+                     <span className="text-primary/40 text-right">{getPrefix(currentNode.indentation, nodes, currentIndex)}</span>
+                   )}
+                   <span className="text-left text-primary">
+                    {currentNode.text}
+                   </span>
+                 </h2>
+              </div>
+
+              <div className="text-sm font-mono text-muted-foreground animate-pulse">
+                RETRY IN 3 SECONDS...
+              </div>
+
+              <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
+                <motion.div 
+                  className="h-full bg-destructive"
+                  initial={{ width: "100%" }}
+                  animate={{ width: "0%" }}
+                  transition={{ duration: 3, ease: "linear" }}
+                />
+              </div>
+            </motion.div>
+          )}
+
+          {(phase === "recall" || phase === "retry") && (
+            <motion.div
+              key={phase}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.2 }}
               className="w-full max-w-xl space-y-6"
             >
-               <div className="flex items-center justify-center gap-2 text-secondary/80 mb-4">
+               <div className="flex items-center justify-center gap-2 mb-4" style={{ color: phase === "retry" ? "rgb(251 146 60)" : undefined }}>
                 <EyeOff className="w-5 h-5" />
-                <span className="text-xs font-mono tracking-widest">RECALL_SEQUENCE</span>
+                <span className="text-xs font-mono tracking-widest">
+                  {phase === "retry" ? "RETRY_SEQUENCE" : "RECALL_SEQUENCE"}
+                </span>
+                {phase === "retry" && (
+                  <span className="text-xs font-mono tracking-widest opacity-60">• TRY AGAIN</span>
+                )}
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="relative">
-                  {/* Ghost Indentation for context - REMOVED for clean recall phase */}
-                  <div className="absolute left-3 top-0 bottom-0 flex gap-2 py-3 opacity-20 pointer-events-none hidden">
-                      {Array.from({ length: currentNode.indentation }).map((_, i) => (
-                        <div key={i} className="w-px h-full bg-primary" />
-                      ))}
-                  </div>
-
-                  {phase === "recall" ? (
-                    <div className="relative">
-                      <Input
-                        ref={inputRef}
-                        onFocus={() => inputIsReady.current = true}
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        placeholder={
-                          level === 7 
-                            ? (isShowingGhost ? "" : "Hold SHIFT and SPACEBAR to peek...")
-                            : "Type the sequence..."
-                        }
-                        className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30"
-                        autoComplete="off"
-                        autoFocus
-                        data-testid="input-recall"
-                      />
-                      {/* Ghost text overlay for Cheat mode - shows even when input is empty */}
-                      {level === 7 && isShowingGhost && (
-                        <div className="absolute inset-0 flex items-center pointer-events-none px-3 h-16">
-                          <span className="text-lg md:text-xl font-mono text-transparent">{input}</span>
-                          <span className="text-lg md:text-xl font-mono text-primary/40">{getGhostText()}</span>
-                        </div>
-                      )}
-                      <Button 
-                        type="submit" 
-                        size="icon" 
-                        className="absolute right-2 top-2 h-12 w-12 bg-primary/20 hover:bg-primary/40 text-primary border-0"
-                      >
-                        <Send className="w-5 h-5" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="h-16 flex items-center justify-center font-mono text-muted-foreground border border-dashed border-primary/20 bg-black/20 rounded-md">
-                      // MEMORIZING...
+                  <Input
+                    ref={inputRef}
+                    onFocus={() => inputIsReady.current = true}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder={
+                      phase === "retry"
+                        ? "Type the correct answer..."
+                        : level === 7 
+                          ? (isShowingGhost ? "" : "Hold SHIFT and SPACEBAR to peek...")
+                          : "Type the sequence..."
+                    }
+                    className={`h-16 text-lg md:text-xl font-mono bg-black/50 focus:ring-primary/30 ${
+                      phase === "retry" ? "border-orange-500/50" : "border-primary/50"
+                    }`}
+                    autoComplete="off"
+                    autoFocus
+                    data-testid="input-recall"
+                  />
+                  {level === 7 && isShowingGhost && phase !== "retry" && (
+                    <div className="absolute inset-0 flex items-center pointer-events-none px-3 h-16">
+                      <span className="text-lg md:text-xl font-mono text-transparent">{input}</span>
+                      <span className="text-lg md:text-xl font-mono text-primary/40">{getGhostText()}</span>
                     </div>
                   )}
+                  <Button 
+                    type="submit" 
+                    size="icon" 
+                    className={`absolute right-2 top-2 h-12 w-12 border-0 ${
+                      phase === "retry" 
+                        ? "bg-orange-500/20 hover:bg-orange-500/40 text-orange-400" 
+                        : "bg-primary/20 hover:bg-primary/40 text-primary"
+                    }`}
+                  >
+                    <Send className="w-5 h-5" />
+                  </Button>
                 </div>
                 <div className="flex justify-between text-xs font-mono text-muted-foreground px-1">
                   <span>ENTER_TO_SUBMIT</span>
