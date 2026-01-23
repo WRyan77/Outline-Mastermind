@@ -89,15 +89,23 @@ export const parseOutline = (text: string): OutlineNode[] => {
 
     // Handle mammoth / docx style numbering: "1. Item", "1.1 Item", "I. Item"
     // Extract manual prefix if it exists (e.g., "I.", "A.", "1.", "1.1.", "a.")
-    const prefixMatch = line.trim().match(/^([IVXLCDM]+\.|[A-Z]\.|\d+(\.\d+)*\.?|[a-z]\.)\s+(.*)/i);
+    // Note: We need to distinguish between Roman numerals and alphabetic letters carefully
+    // Single letters like C, L, D, M could be Roman numerals but are more commonly part of A-Z sequences
+    const prefixMatch = line.trim().match(/^([IVXLCDM]+\.|[A-Z]\.|\d+(\.\d+)*\.?|[a-z]\.)\s+(.*)/);
     const manualPrefix = prefixMatch ? prefixMatch[1] : null;
     const cleanText = prefixMatch ? prefixMatch[3] : line.trim();
     
     // Auto-detect indentation from manual prefix if no physical indentation exists
     if (indentation === 0 && manualPrefix) {
-      if (/^[IVXLCDM]+\.$/.test(manualPrefix)) {
+      // Common Roman numerals used in outlines: I, II, III, IV, V, VI, VII, VIII, IX, X, XI, XII, etc.
+      // Single letters I, V, X are ambiguous but commonly Roman in outlines
+      // Single letters C, D, L, M are rarely used as Roman numerals alone in outlines
+      const isLikelyRomanNumeral = /^(I{1,3}|IV|V|VI{0,3}|IX|X{1,3}|XI{1,3}|XII|XIII|XIV|XV)\.$/.test(manualPrefix);
+      
+      if (isLikelyRomanNumeral) {
         indentation = 0;
       } else if (/^[A-Z]\.$/.test(manualPrefix)) {
+        // Single capital letter (A., B., C., D., etc.) - treat as level 1
         indentation = 1;
       } else if (/^\d+\.$/.test(manualPrefix)) {
         indentation = 2;
