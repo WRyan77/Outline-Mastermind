@@ -168,7 +168,7 @@ Prefixes like I. A. 1. are auto-detected`}
         </div>
       </Card>
       
-      <div className="grid grid-cols-3 gap-4 w-full text-center text-xs font-mono text-muted-foreground opacity-50">
+      <div className="grid grid-cols-2 gap-4 w-full text-center text-xs font-mono text-muted-foreground opacity-50">
         <button 
           onClick={() => fileInputRef.current?.click()}
           className="flex flex-col items-center gap-1 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
@@ -184,9 +184,6 @@ Prefixes like I. A. 1. are auto-detected`}
             className="hidden"
           />
         </button>
-        <div className="flex flex-col items-center justify-center">
-          <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="WRyan" data-description="Support me on Buy me a coffee!" data-message="Support this project!" data-color="#5F7FFF" data-position="Right" data-x_margin="18" data-y_margin="18"></script>
-        </div>
         <div>
           <span className="block text-primary mb-1"><FileText className="w-4 h-4 mx-auto"/></span>
           RECALL
