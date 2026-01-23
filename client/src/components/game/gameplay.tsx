@@ -87,11 +87,32 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     return -1; // No more levels
   };
   
+  // Count total non-empty levels for progress display
+  const countNonEmptyLevels = () => {
+    let count = 0;
+    for (let lvl = 0; lvl <= maxHierarchyLevel; lvl++) {
+      if (getNodesAtLevel(lvl).length > 0) count++;
+    }
+    return count;
+  };
+  const totalNonEmptyLevels = countNonEmptyLevels();
+  
+  // Get the index of current level among non-empty levels (1-based)
+  const getCurrentLevelIndex = () => {
+    let index = 0;
+    for (let lvl = 0; lvl <= currentHierarchyLevel; lvl++) {
+      if (getNodesAtLevel(lvl).length > 0) index++;
+    }
+    return index;
+  };
+  
   // Progressive mode state - start at first non-empty level
   const [currentHierarchyLevel, setCurrentHierarchyLevel] = useState(() => 
     isProgressiveMode ? findFirstNonEmptyLevel() : 0
   );
-  const [progressivePhase, setProgressivePhase] = useState<"playing" | "levelSummary">("playing");
+  const [progressivePhase, setProgressivePhase] = useState<"levelIntro" | "playing" | "levelSummary">(
+    isProgressiveMode ? "levelIntro" : "playing"
+  );
   const [levelAccuracy, setLevelAccuracy] = useState(0);
   const [progressiveIndexInLevel, setProgressiveIndexInLevel] = useState(0);
   
@@ -373,12 +394,10 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     const nextLevel = findNextNonEmptyLevel(currentHierarchyLevel);
     
     if (levelAccuracy >= 95 && nextLevel !== -1) {
-      // Advance to next non-empty hierarchy level
+      // Advance to next non-empty hierarchy level - show level intro first
       setCurrentHierarchyLevel(nextLevel);
       setProgressiveIndexInLevel(0);
-      setProgressivePhase("playing");
-      setPhase("recall");
-      setStartTime(Date.now());
+      setProgressivePhase("levelIntro");
       if (!isMuted) sounds.success();
     } else {
       // End the game - calculate final score
@@ -396,6 +415,15 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       
       onComplete(finalScore, results);
     }
+  };
+  
+  // Start playing from level intro
+  const handleStartLevel = () => {
+    setProgressivePhase("playing");
+    setPhase("recall");
+    setStartTime(Date.now());
+    setInput("");
+    if (!isMuted) sounds.transition();
   };
   
   // Get current node based on mode
@@ -467,8 +495,10 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       {/* Main Game Area */}
       <div className="flex-1 w-full flex flex-col justify-center items-center relative z-10 gap-8">
         
-        {/* Output Log */}
-        <div className="w-full max-w-2xl space-y-2 opacity-60">
+        {/* Output Log - hidden during level intro for fresh start */}
+        <div className={`w-full max-w-2xl space-y-2 transition-opacity duration-300 ${
+          isProgressiveMode && progressivePhase === "levelIntro" ? "opacity-0" : "opacity-60"
+        }`}>
           <AnimatePresence>
             {results.map((res, idx) => {
               const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
@@ -592,6 +622,49 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
             </motion.div>
           )}
 
+          {/* Progressive Mode Level Intro */}
+          {isProgressiveMode && progressivePhase === "levelIntro" && (
+            <motion.div
+              key="levelIntro"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.4 }}
+              className="text-center space-y-8 max-w-2xl w-full"
+            >
+              <div className="flex items-center justify-center gap-2 mb-4">
+                <ChevronRight className="w-5 h-5 text-primary" />
+                <span className="text-xs font-mono tracking-widest text-primary">PROGRESSIVE_MODE</span>
+              </div>
+              
+              <div className="relative p-8 bg-black/40 border-y border-primary/20 backdrop-blur-md space-y-6">
+                <div className="text-sm font-mono text-muted-foreground">
+                  LEVEL {getCurrentLevelIndex()} OF {totalNonEmptyLevels}
+                </div>
+                
+                <div className="text-4xl font-bold font-mono text-primary">
+                  {getHierarchyLabel(currentHierarchyLevel)}
+                </div>
+                
+                <div className="text-sm font-mono text-muted-foreground">
+                  {currentLevelNodes.length} {currentLevelNodes.length === 1 ? 'NODE' : 'NODES'} TO RECALL
+                </div>
+                
+                <div className="text-xs font-mono text-muted-foreground/70 mt-4">
+                  Recall each item from memory. Need ≥95% accuracy to advance.
+                </div>
+              </div>
+
+              <Button
+                onClick={handleStartLevel}
+                className="font-mono bg-primary hover:bg-primary/90"
+                data-testid="button-start-level"
+              >
+                BEGIN LEVEL
+              </Button>
+            </motion.div>
+          )}
+
           {/* Progressive Mode Level Summary */}
           {isProgressiveMode && progressivePhase === "levelSummary" && (
             <motion.div
@@ -664,6 +737,17 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
               transition={{ duration: 0.2 }}
               className="w-full max-w-xl space-y-6"
             >
+              {/* Progressive mode header with level progress */}
+              {isProgressiveMode && (
+                <div className="text-center mb-2">
+                  <div className="text-xs font-mono text-primary/80">
+                    LEVEL {getCurrentLevelIndex()}/{totalNonEmptyLevels} — {getHierarchyLabel(currentHierarchyLevel)}
+                  </div>
+                  <div className="text-xs font-mono text-muted-foreground mt-1">
+                    NODE {progressiveIndexInLevel + 1} OF {currentLevelNodes.length}
+                  </div>
+                </div>
+              )}
                <div className="flex items-center justify-center gap-2 mb-4" style={{ color: phase === "retry" ? "rgb(251 146 60)" : undefined }}>
                 <EyeOff className="w-5 h-5" />
                 <span className="text-xs font-mono tracking-widest">
@@ -671,9 +755,6 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 </span>
                 {phase === "retry" && (
                   <span className="text-xs font-mono tracking-widest opacity-60">• TRY AGAIN</span>
-                )}
-                {isProgressiveMode && (
-                  <span className="text-xs font-mono tracking-widest opacity-60">• {getHierarchyLabel(currentHierarchyLevel)}</span>
                 )}
               </div>
 
