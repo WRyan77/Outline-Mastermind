@@ -500,82 +500,99 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
           isProgressiveMode && progressivePhase === "levelIntro" ? "opacity-0" : "opacity-60"
         }`}>
           <AnimatePresence>
-            {results.filter((res, idx) => {
-              if (!isProgressiveMode) return true;
-              
-              const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
-              
-              // Only show nodes up to the current hierarchy level
-              if (node.indentation > currentHierarchyLevel) return false;
-              
-              // For the current hierarchy level, only show nodes that have already been completed in this round
-              if (node.indentation === currentHierarchyLevel) {
-                const currentLevelNodes = getNodesAtLevel(currentHierarchyLevel);
-                const resIndexInLevel = currentLevelNodes.findIndex(n => n.id === node.id);
-                return resIndexInLevel <= progressiveIndexInLevel;
-              }
-              
-              // For parent levels (indentation < currentHierarchyLevel)
-              // We show ALL nodes at higher levels that are "before" the current branch,
-              // but we must properly structure them so subheadings stay under their headings.
-              const currentNodeIdx = nodes.findIndex(n => n.id === currentNode?.id);
-              const resNodeIdx = nodes.findIndex(n => n.id === node.id);
-              
-              // A node at a higher level (indentation < currentHierarchyLevel) should be shown if:
-              // 1. It appears before the current node in the outline
-              // 2. AND it is either an ancestor of the current node OR it belongs to a branch that is already complete.
-              if (resNodeIdx < currentNodeIdx) {
-                // If it's a direct ancestor, we definitely show it.
-                // We check if it's an ancestor by seeing if all nodes between it and the current node have higher indentation.
-                let isAncestor = true;
-                for (let i = resNodeIdx + 1; i < currentNodeIdx; i++) {
-                  if (nodes[i].indentation <= node.indentation) {
-                    isAncestor = false;
-                    break;
-                  }
-                }
-                if (isAncestor) return true;
-
-                // If it's not a direct ancestor, we only show it if its entire "block" was finished in a previous round.
-                // Since Progressive Mode tests level by level, if a node's indentation is less than currentHierarchyLevel,
-                // it means it was part of a previously COMPLETED level round.
-                // To keep the layout clean, we show all nodes at indentation < currentHierarchyLevel that appear before the current node's ancestor branch.
-                return true;
-              }
-              
-              return false;
-            }).map((res, idx) => {
-              const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
-              return (
-                <motion.div
-                  key={res.nodeId}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
-                >
-                  <div 
-                    className="flex gap-2 items-baseline"
-                    style={{ paddingLeft: `${node.indentation * 2}rem` }}
-                  >
-                    {!node.isTitle && (
-                      <span 
-                        className="text-primary/40 font-bold shrink-0"
+            {(() => {
+              if (!isProgressiveMode) {
+                return results.map((res, idx) => {
+                  const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
+                  return (
+                    <motion.div
+                      key={res.nodeId}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
+                    >
+                      <div 
+                        className="flex gap-2 items-baseline"
+                        style={{ paddingLeft: `${node.indentation * 2}rem` }}
                       >
-                        {getPrefix(node.indentation, nodes, nodes.indexOf(node))}
+                        {!node.isTitle && (
+                          <span className="text-primary/40 font-bold shrink-0">
+                            {getPrefix(node.indentation, nodes, nodes.indexOf(node))}
+                          </span>
+                        )}
+                        <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
+                          {res.original}
+                        </span>
+                      </div>
+                      {!res.isTitle && (
+                        <div className="text-xs text-primary/50">
+                          {res.accuracy}%
+                        </div>
+                      )}
+                    </motion.div>
+                  );
+                });
+              }
+
+              // Progressive Mode: Sort results by their actual index in the 'nodes' array to maintain hierarchy
+              const sortedResults = [...results].sort((a, b) => {
+                const nodeAIdx = nodes.findIndex(n => n.id === a.nodeId);
+                const nodeBIdx = nodes.findIndex(n => n.id === b.nodeId);
+                return nodeAIdx - nodeBIdx;
+              });
+
+              return sortedResults.filter((res) => {
+                const node = nodes.find(n => n.id === res.nodeId);
+                if (!node) return false;
+                
+                // Only show nodes up to the current hierarchy level
+                if (node.indentation > currentHierarchyLevel) return false;
+                
+                const currentNodeIdx = nodes.findIndex(n => n.id === currentNode?.id);
+                const resNodeIdx = nodes.findIndex(n => n.id === node.id);
+                
+                // For the current hierarchy level, only show nodes that have already been completed in this round
+                if (node.indentation === currentHierarchyLevel) {
+                  const currentLevelNodes = getNodesAtLevel(currentHierarchyLevel);
+                  const resIndexInLevel = currentLevelNodes.findIndex(n => n.id === node.id);
+                  return resIndexInLevel <= progressiveIndexInLevel;
+                }
+                
+                // For parent levels (indentation < currentHierarchyLevel)
+                // We show nodes that appear before the current node in the original outline
+                return resNodeIdx < currentNodeIdx;
+              }).map((res) => {
+                const node = nodes.find(n => n.id === res.nodeId);
+                if (!node) return null;
+                return (
+                  <motion.div
+                    key={res.nodeId}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
+                  >
+                    <div 
+                      className="flex gap-2 items-baseline"
+                      style={{ paddingLeft: `${node.indentation * 2}rem` }}
+                    >
+                      {!node.isTitle && (
+                        <span className="text-primary/40 font-bold shrink-0">
+                          {getPrefix(node.indentation, nodes, nodes.indexOf(node))}
+                        </span>
+                      )}
+                      <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
+                        {res.original}
                       </span>
-                    )}
-                    <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
-                      {res.original}
-                    </span>
-                  </div>
-                  {!res.isTitle && (
-                    <div className="text-xs text-primary/50">
-                      {res.accuracy}%
                     </div>
-                  )}
-                </motion.div>
-              );
-            })}
+                    {!res.isTitle && (
+                      <div className="text-xs text-primary/50">
+                        {res.accuracy}%
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              });
+            })()}
           </AnimatePresence>
         </div>
 
