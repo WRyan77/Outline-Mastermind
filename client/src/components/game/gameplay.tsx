@@ -413,7 +413,13 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                         onFocus={() => inputIsReady.current = true}
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
-                        placeholder={level === 7 ? (isShowingGhost ? "" : "Type... (hold SHIFT and SPACEBAR to peek)") : "Type the sequence..."}
+                        placeholder={
+                          level === 7 
+                            ? (isShowingGhost ? "" : "CHEAT MODE: hold SHIFT and SPACEBAR to peek")
+                            : level === 6 
+                              ? "EXPERT MODE: no preview, type from memory"
+                              : `LEVEL ${level}: type the sequence...`
+                        }
                         className="h-16 text-lg md:text-xl font-mono bg-black/50 border-primary/50 focus:ring-primary/30"
                         autoComplete="off"
                         autoFocus
