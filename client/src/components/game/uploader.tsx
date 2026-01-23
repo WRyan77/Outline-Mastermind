@@ -127,7 +127,9 @@ export function Uploader({ onStart }: UploaderProps) {
 > DIFFICULTY LEVELS:
 LEVEL 1-5: Preview time (10s → 2s)
 EXPERT: No preview - pure recall
-CHEAT: Hold SHIFT+SPACE to peek (30% penalty)
+
+> HINT SYSTEM:
+Hold SHIFT+SPACE to peek at any level (30% penalty)
 
 > FORMATTING TIPS:
 Use tabs or 4 spaces for indentation
@@ -150,7 +152,6 @@ Prefixes like I. A. 1. are auto-detected`}
                   <option value={4}>LEVEL 4 (4s)</option>
                   <option value={5}>LEVEL 5 (2s)</option>
                   <option value={6}>EXPERT (NO PREVIEW)</option>
-                  <option value={7}>CHEAT (SHIFT+SPACE PEEK)</option>
                 </select>
              </div>
             <Button 
