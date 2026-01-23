@@ -1,70 +1,95 @@
 class SoundManager {
   private ctx: AudioContext | null = null;
   private unlocked = false;
+  private pendingUnlock: Promise<void> | null = null;
 
   constructor() {
     // Set up unlock listeners for first user interaction
-    const unlock = () => {
+    // Use multiple event types to ensure we catch the first interaction
+    const events = ["pointerdown", "keydown", "touchstart", "click"];
+    
+    const unlock = async () => {
       if (this.unlocked) return;
-      this.unlocked = true;
       
+      try {
+        // Create context during user gesture
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+        }
+        
+        // Resume if suspended
+        if (this.ctx.state === "suspended") {
+          await this.ctx.resume();
+        }
+        
+        // Play a silent sound to fully unlock on iOS/Safari
+        const buffer = this.ctx.createBuffer(1, 1, 22050);
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(this.ctx.destination);
+        source.start(0);
+        
+        this.unlocked = true;
+        
+        // Remove all listeners after successful unlock
+        events.forEach(event => {
+          document.removeEventListener(event, unlock, true);
+        });
+      } catch (e) {
+        console.warn("Audio unlock failed:", e);
+      }
+    };
+    
+    // Use capture phase to ensure we get the event first
+    events.forEach(event => {
+      document.addEventListener(event, unlock, true);
+    });
+  }
+
+  private async ensureContext(): Promise<boolean> {
+    // If already unlocked and running, we're good
+    if (this.ctx && this.ctx.state === "running") {
+      return true;
+    }
+    
+    // Try to create/resume context
+    try {
       if (!this.ctx) {
         this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
       }
       
       if (this.ctx.state === "suspended") {
-        this.ctx.resume();
+        await this.ctx.resume();
       }
       
-      // Remove listeners after unlock
-      document.removeEventListener("pointerdown", unlock);
-      document.removeEventListener("keydown", unlock);
-    };
+      return this.ctx.state === "running";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  private async playTone(freq: number, type: OscillatorType, duration: number, volume: number = 0.1) {
+    const ready = await this.ensureContext();
+    if (!ready || !this.ctx) return;
     
-    document.addEventListener("pointerdown", unlock);
-    document.addEventListener("keydown", unlock);
-  }
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
 
-  private init() {
-    if (!this.ctx) {
-      this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+      gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {
+      // Silently fail if audio doesn't work
     }
-    if (this.ctx.state === "suspended") {
-      this.ctx.resume();
-    }
-  }
-
-  private playTone(freq: number, type: OscillatorType, duration: number, volume: number = 0.1) {
-    this.init();
-    if (!this.ctx) return;
-    
-    // If still suspended, try to play after resume
-    if (this.ctx.state === "suspended") {
-      this.ctx.resume().then(() => {
-        this.playToneInternal(freq, type, duration, volume);
-      });
-    } else {
-      this.playToneInternal(freq, type, duration, volume);
-    }
-  }
-
-  private playToneInternal(freq: number, type: OscillatorType, duration: number, volume: number) {
-    if (!this.ctx || this.ctx.state !== "running") return;
-
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-
-    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start();
-    osc.stop(this.ctx.currentTime + duration);
   }
 
   success() {
