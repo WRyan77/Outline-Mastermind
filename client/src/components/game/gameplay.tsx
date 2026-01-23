@@ -295,6 +295,21 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     };
   }, [phase]);
 
+  // Touch handlers for mobile hint feature
+  const handleTouchStart = () => {
+    if ((phase === "recall" || phase === "retry") && inputIsReady.current) {
+      setIsShowingGhost(true);
+      setUsedCheatOnCurrentNode(true);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    setIsShowingGhost(false);
+  };
+
+  // Detect if device is touch-enabled
+  const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     
@@ -850,7 +865,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     placeholder={
                       phase === "retry"
                         ? "Type the correct answer..."
-                        : (isShowingGhost ? "" : "Type... (SHIFT+SPACE to peek)")
+                        : (isShowingGhost ? "" : (isTouchDevice ? "Type... (hold PEEK to see)" : "Type... (SHIFT+SPACE to peek)"))
                     }
                     className={`h-16 text-lg md:text-xl font-mono bg-black/50 focus:ring-primary/30 ${
                       phase === "retry" ? "border-orange-500/50" : "border-primary/50"
@@ -877,8 +892,19 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     <Send className="w-5 h-5" />
                   </Button>
                 </div>
-                <div className="flex justify-between text-xs font-mono text-muted-foreground px-1">
+                <div className="flex justify-between items-center text-xs font-mono text-muted-foreground px-1">
                   <span>ENTER_TO_SUBMIT</span>
+                  <button
+                    type="button"
+                    onTouchStart={handleTouchStart}
+                    onTouchEnd={handleTouchEnd}
+                    onMouseDown={handleTouchStart}
+                    onMouseUp={handleTouchEnd}
+                    onMouseLeave={handleTouchEnd}
+                    className="px-3 py-1 bg-primary/20 border border-primary/30 rounded text-primary hover:bg-primary/30 active:bg-primary/40 select-none touch-none"
+                  >
+                    PEEK
+                  </button>
                   <span>INDENT_LEVEL: {currentNode.indentation}</span>
                 </div>
               </form>
