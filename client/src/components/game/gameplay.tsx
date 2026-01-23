@@ -516,13 +516,34 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
               }
               
               // For parent levels (indentation < currentHierarchyLevel)
-              // We show ALL nodes at higher levels that have been completed in previous rounds
-              // and are "before" or "part of" the current branch, allowing the user to see the full building outline.
+              // We show ALL nodes at higher levels that are "before" the current branch,
+              // but we must properly structure them so subheadings stay under their headings.
               const currentNodeIdx = nodes.findIndex(n => n.id === currentNode?.id);
               const resNodeIdx = nodes.findIndex(n => n.id === node.id);
               
-              // Don't show results that would appear after our current position in the outline
-              return resNodeIdx < currentNodeIdx;
+              // A node at a higher level (indentation < currentHierarchyLevel) should be shown if:
+              // 1. It appears before the current node in the outline
+              // 2. AND it is either an ancestor of the current node OR it belongs to a branch that is already complete.
+              if (resNodeIdx < currentNodeIdx) {
+                // If it's a direct ancestor, we definitely show it.
+                // We check if it's an ancestor by seeing if all nodes between it and the current node have higher indentation.
+                let isAncestor = true;
+                for (let i = resNodeIdx + 1; i < currentNodeIdx; i++) {
+                  if (nodes[i].indentation <= node.indentation) {
+                    isAncestor = false;
+                    break;
+                  }
+                }
+                if (isAncestor) return true;
+
+                // If it's not a direct ancestor, we only show it if its entire "block" was finished in a previous round.
+                // Since Progressive Mode tests level by level, if a node's indentation is less than currentHierarchyLevel,
+                // it means it was part of a previously COMPLETED level round.
+                // To keep the layout clean, we show all nodes at indentation < currentHierarchyLevel that appear before the current node's ancestor branch.
+                return true;
+              }
+              
+              return false;
             }).map((res, idx) => {
               const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
               return (
