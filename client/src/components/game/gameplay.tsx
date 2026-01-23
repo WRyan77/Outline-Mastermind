@@ -186,13 +186,11 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []); // Run once and persist across renders
 
-  // Cheat mode (level 7): Shift+Space to show ghost text
+  // Shift+Space to show ghost text (hint feature available on all levels)
   useEffect(() => {
-    if (level !== 7) return;
-
     const handleCheatKeyDown = (e: KeyboardEvent) => {
-      // Only activate when input is focused and ready
-      if (e.shiftKey && e.code === "Space" && phase === "recall" && inputIsReady.current) {
+      // Only activate when input is focused and ready (works on recall and retry phases)
+      if (e.shiftKey && e.code === "Space" && (phase === "recall" || phase === "retry") && inputIsReady.current) {
         e.preventDefault();
         setIsShowingGhost(true);
         setUsedCheatOnCurrentNode(true);
@@ -211,7 +209,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       window.removeEventListener("keydown", handleCheatKeyDown);
       window.removeEventListener("keyup", handleCheatKeyUp);
     };
-  }, [level, phase]);
+  }, [phase]);
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -491,9 +489,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     placeholder={
                       phase === "retry"
                         ? "Type the correct answer..."
-                        : level === 7 
-                          ? (isShowingGhost ? "" : "Hold SHIFT and SPACEBAR to peek...")
-                          : "Type the sequence..."
+                        : (isShowingGhost ? "" : "Type... (SHIFT+SPACE to peek)")
                     }
                     className={`h-16 text-lg md:text-xl font-mono bg-black/50 focus:ring-primary/30 ${
                       phase === "retry" ? "border-orange-500/50" : "border-primary/50"
@@ -502,7 +498,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     autoFocus
                     data-testid="input-recall"
                   />
-                  {level === 7 && isShowingGhost && phase !== "retry" && (
+                  {isShowingGhost && (
                     <div className="absolute inset-0 flex items-center pointer-events-none px-3 h-16">
                       <span className="text-lg md:text-xl font-mono text-transparent">{input}</span>
                       <span className="text-lg md:text-xl font-mono text-primary/40">{getGhostText()}</span>
