@@ -6,7 +6,6 @@ import { Card } from "@/components/ui/card";
 import { parseOutline, OutlineNode } from "@/lib/game-logic";
 import { Play, FileText, Upload, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import mammoth from "mammoth";
 
 interface UploaderProps {
   onStart: (nodes: OutlineNode[], level: number) => void;
@@ -52,31 +51,25 @@ export function Uploader({ onStart }: UploaderProps) {
 
     setIsUploading(true);
     try {
-      if (file.name.endsWith(".docx")) {
-        const arrayBuffer = await file.arrayBuffer();
-        const result = await mammoth.extractRawText({ arrayBuffer });
-        setText(result.value);
-      } else {
-        const arrayBuffer = await file.arrayBuffer();
-        const decoder = new TextDecoder("utf-8", { fatal: true });
-        let content;
-        try {
-          content = decoder.decode(arrayBuffer);
-          // Replace common misencoded characters from Windows-1252/Smart Quotes
-          content = content.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
-        } catch (e) {
-          // Fallback to Windows-1252 if UTF-8 fails or has invalid sequences
-          const winDecoder = new TextDecoder("windows-1252");
-          content = winDecoder.decode(arrayBuffer);
-          // Convert Windows-1252 smart quotes to standard ones
-          content = content.replace(/\u0092/g, "'").replace(/\u0091/g, "'").replace(/\u0093/g, '"').replace(/\u0094/g, '"');
-        }
-        // Also handle the case where 'Õ' might have been pasted or incorrectly decoded elsewhere
-        // And replace non-breaking spaces with regular spaces
-        // Remove null bytes and other control characters that might cause issues
-        content = content.replace(/Õ/g, "'").replace(/\u00A0/g, " ").replace(/\0/g, "");
-        setText(content);
+      const arrayBuffer = await file.arrayBuffer();
+      const decoder = new TextDecoder("utf-8", { fatal: true });
+      let content;
+      try {
+        content = decoder.decode(arrayBuffer);
+        // Replace common misencoded characters from Windows-1252/Smart Quotes
+        content = content.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
+      } catch (e) {
+        // Fallback to Windows-1252 if UTF-8 fails or has invalid sequences
+        const winDecoder = new TextDecoder("windows-1252");
+        content = winDecoder.decode(arrayBuffer);
+        // Convert Windows-1252 smart quotes to standard ones
+        content = content.replace(/\u0092/g, "'").replace(/\u0091/g, "'").replace(/\u0093/g, '"').replace(/\u0094/g, '"');
       }
+      // Also handle the case where 'Õ' might have been pasted or incorrectly decoded elsewhere
+      // And replace non-breaking spaces with regular spaces
+      // Remove null bytes and other control characters that might cause issues
+      content = content.replace(/Õ/g, "'").replace(/\u00A0/g, " ").replace(/\0/g, "");
+      setText(content);
       toast({
         title: "Upload Successful",
         description: `Loaded content from ${file.name}`,
@@ -184,7 +177,7 @@ Prefixes like I. A. 1. are auto-detected`}
             type="file"
             ref={fileInputRef}
             onChange={handleFileUpload}
-            accept=".docx,.txt"
+            accept=".txt"
             className="hidden"
           />
         </button>
