@@ -34,7 +34,7 @@ export function Uploader({ onStart }: UploaderProps) {
 
   const loadSample = async () => {
     try {
-      const response = await fetch("/sample-outline.txt");
+      const response = await fetch(`${import.meta.env.BASE_URL}sample-outline.txt`);
       const sampleText = await response.text();
       setText(sampleText);
     } catch (error) {
