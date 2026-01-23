@@ -1,16 +1,55 @@
-
 class SoundManager {
   private ctx: AudioContext | null = null;
+  private unlocked = false;
+
+  constructor() {
+    // Set up unlock listeners for first user interaction
+    const unlock = () => {
+      if (this.unlocked) return;
+      this.unlocked = true;
+      
+      if (!this.ctx) {
+        this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      }
+      
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume();
+      }
+      
+      // Remove listeners after unlock
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+    };
+    
+    document.addEventListener("pointerdown", unlock);
+    document.addEventListener("keydown", unlock);
+  }
 
   private init() {
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    }
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume();
     }
   }
 
   private playTone(freq: number, type: OscillatorType, duration: number, volume: number = 0.1) {
     this.init();
     if (!this.ctx) return;
+    
+    // If still suspended, try to play after resume
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().then(() => {
+        this.playToneInternal(freq, type, duration, volume);
+      });
+    } else {
+      this.playToneInternal(freq, type, duration, volume);
+    }
+  }
+
+  private playToneInternal(freq: number, type: OscillatorType, duration: number, volume: number) {
+    if (!this.ctx || this.ctx.state !== "running") return;
 
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
