@@ -610,7 +610,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className={`font-mono text-sm border-l-2 pl-4 py-1 flex justify-between items-center ${
-                      res.isCurrent ? "border-primary animate-pulse opacity-100" : "border-primary/30"
+                      res.isCurrent ? "border-primary opacity-100" : "border-primary/30"
                     }`}
                   >
                     <div 
@@ -624,7 +624,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                       )}
                       <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
                         {res.isCurrent ? (
-                          <span className="text-primary/60 italic">... TYPE_FROM_MEMORY ...</span>
+                          <span className="text-primary/60">&nbsp;</span>
                         ) : res.original}
                       </span>
                     </div>
