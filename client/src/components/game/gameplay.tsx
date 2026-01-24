@@ -500,7 +500,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   if (!currentNode && progressivePhase !== "levelSummary") return null;
 
   return (
-    <div className="flex flex-col items-center justify-between min-h-screen py-8 px-4 w-full max-w-4xl mx-auto relative overflow-hidden">
+    <div className="flex flex-col items-center justify-start min-h-screen py-8 px-4 w-full max-w-4xl mx-auto relative overflow-hidden h-screen">
       {/* Top Bar: Progress & Score */}
       <div className="w-full flex justify-between items-center mb-8 bg-card/30 p-4 rounded-lg border border-border backdrop-blur-sm z-10">
         <div className="flex flex-col gap-1">
@@ -538,406 +538,415 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       </div>
 
       {/* Main Game Area */}
-      <div className="flex-1 w-full flex flex-col justify-start items-center relative z-10 gap-8 pt-8">
+      <div 
+        className="flex-1 w-full flex flex-col justify-start items-center relative z-10 gap-8 pt-4 overflow-y-auto min-h-0 scrollbar-hide" 
+        ref={(el) => { 
+          if (el) {
+            el.scrollTop = el.scrollHeight;
+          } 
+        }}
+      >
         
-        {/* Output Log - hidden during level intro for fresh start */}
-        <div className={`w-full max-w-2xl space-y-2 transition-opacity duration-300 ${
-          isProgressiveMode && progressivePhase === "levelIntro" ? "opacity-0" : "opacity-100"
-        }`}>
-          <AnimatePresence>
-            {(() => {
-              const displayResults = [];
-              
-              if (!isProgressiveMode) {
-                displayResults.push(...results.map((res, idx) => ({
-                  ...res,
-                  node: nodes.find(n => n.id === res.nodeId) || nodes[idx]
-                })));
-              } else {
-                // Progressive Mode: Sort results by their actual index in the 'nodes' array to maintain hierarchy
-                const sortedResults = [...results].sort((a, b) => {
-                  const nodeAIdx = nodes.findIndex(n => n.id === a.nodeId);
-                  const nodeBIdx = nodes.findIndex(n => n.id === b.nodeId);
-                  return nodeAIdx - nodeBIdx;
-                });
+        <div className="w-full flex flex-col items-center gap-6 pb-[50vh]">
+          {/* Output Log - hidden during level intro for fresh start */}
+          <div className={`w-full max-w-2xl space-y-2 transition-opacity duration-300 ${
+            isProgressiveMode && progressivePhase === "levelIntro" ? "opacity-0" : "opacity-100"
+          }`}>
+            <AnimatePresence>
+              {(() => {
+                const displayResults = [];
+                
+                if (!isProgressiveMode) {
+                  displayResults.push(...results.map((res, idx) => ({
+                    ...res,
+                    node: nodes.find(n => n.id === res.nodeId) || nodes[idx]
+                  })));
+                } else {
+                  // Progressive Mode: Sort results by their actual index in the 'nodes' array to maintain hierarchy
+                  const sortedResults = [...results].sort((a, b) => {
+                    const nodeAIdx = nodes.findIndex(n => n.id === a.nodeId);
+                    const nodeBIdx = nodes.findIndex(n => n.id === b.nodeId);
+                    return nodeAIdx - nodeBIdx;
+                  });
 
-                displayResults.push(...sortedResults.filter((res) => {
-                  const node = nodes.find(n => n.id === res.nodeId);
-                  if (!node) return false;
-                  
-                  // Only show nodes up to the current hierarchy level
-                  if (node.indentation > currentHierarchyLevel) return false;
-                  
-                  const currentNodeIdx = nodes.findIndex(n => n.id === currentNode?.id);
-                  const resNodeIdx = nodes.findIndex(n => n.id === node.id);
-                  
-                  // For the current hierarchy level, only show nodes that have already been completed in this round
-                  if (node.indentation === currentHierarchyLevel) {
-                    const currentLevelNodes = getNodesAtLevel(currentHierarchyLevel);
-                    const resIndexInLevel = currentLevelNodes.findIndex(n => n.id === node.id);
-                    return resIndexInLevel <= progressiveIndexInLevel;
+                  displayResults.push(...sortedResults.filter((res) => {
+                    const node = nodes.find(n => n.id === res.nodeId);
+                    if (!node) return false;
+                    
+                    // Only show nodes up to the current hierarchy level
+                    if (node.indentation > currentHierarchyLevel) return false;
+                    
+                    const currentNodeIdx = nodes.findIndex(n => n.id === currentNode?.id);
+                    const resNodeIdx = nodes.findIndex(n => n.id === node.id);
+                    
+                    // For the current hierarchy level, only show nodes that have already been completed in this round
+                    if (node.indentation === currentHierarchyLevel) {
+                      const currentLevelNodes = getNodesAtLevel(currentHierarchyLevel);
+                      const resIndexInLevel = currentLevelNodes.findIndex(n => n.id === node.id);
+                      return resIndexInLevel <= progressiveIndexInLevel;
+                    }
+                    
+                    // For parent levels (indentation < currentHierarchyLevel)
+                    // We show nodes that appear before the current node in the original outline
+                    return resNodeIdx < currentNodeIdx;
+                  }).map(res => ({
+                    ...res,
+                    node: nodes.find(n => n.id === res.nodeId)
+                  })));
+                }
+
+                // Add current node being answered (if in recall phase)
+                if ((phase === "recall" || phase === "retry" || phase === "memorize") && currentNode && progressivePhase === "playing") {
+                  // Check if already in results (standard mode moves next after submit)
+                  const alreadyInResults = results.some(r => r.nodeId === currentNode.id);
+                  if (!alreadyInResults) {
+                    displayResults.push({
+                      nodeId: currentNode.id,
+                      original: "", // Will be filled by input in real-time if needed, but for now we just want prefix
+                      isCurrent: true,
+                      node: currentNode
+                    });
                   }
-                  
-                  // For parent levels (indentation < currentHierarchyLevel)
-                  // We show nodes that appear before the current node in the original outline
-                  return resNodeIdx < currentNodeIdx;
-                }).map(res => ({
-                  ...res,
-                  node: nodes.find(n => n.id === res.nodeId)
-                })));
-              }
+                }
 
-              // Add current node being answered (if in recall phase)
-              if ((phase === "recall" || phase === "retry" || phase === "memorize") && currentNode && progressivePhase === "playing") {
-                // Check if already in results (standard mode moves next after submit)
-                const alreadyInResults = results.some(r => r.nodeId === currentNode.id);
-                if (!alreadyInResults) {
-                  displayResults.push({
-                    nodeId: currentNode.id,
-                    original: "", // Will be filled by input in real-time if needed, but for now we just want prefix
-                    isCurrent: true,
-                    node: currentNode
+                // In Progressive mode, we might need to resort after adding current node
+                if (isProgressiveMode) {
+                  displayResults.sort((a, b) => {
+                    const nodeAIdx = nodes.findIndex(n => n.id === a.node.id);
+                    const nodeBIdx = nodes.findIndex(n => n.id === b.node.id);
+                    return nodeAIdx - nodeBIdx;
                   });
                 }
-              }
 
-              // In Progressive mode, we might need to resort after adding current node
-              if (isProgressiveMode) {
-                displayResults.sort((a, b) => {
-                  const nodeAIdx = nodes.findIndex(n => n.id === a.node.id);
-                  const nodeBIdx = nodes.findIndex(n => n.id === b.node.id);
-                  return nodeAIdx - nodeBIdx;
-                });
-              }
-
-              return displayResults.map((res) => {
-                const node = res.node;
-                if (!node) return null;
-                return (
-                  <motion.div
-                    key={res.nodeId}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`font-mono text-sm border-l-2 pl-4 py-1 flex justify-between items-center ${
-                      res.isCurrent ? "border-primary opacity-100" : "border-primary/30"
-                    }`}
-                  >
-                    <div 
-                      className="flex gap-2 items-baseline"
-                      style={{ paddingLeft: `${node.indentation * 2}rem` }}
+                return displayResults.map((res) => {
+                  const node = res.node;
+                  if (!node) return null;
+                  return (
+                    <motion.div
+                      key={res.nodeId}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={`font-mono text-sm border-l-2 pl-4 py-1 flex justify-between items-center ${
+                        res.isCurrent ? "border-primary opacity-100" : "border-primary/30"
+                      }`}
                     >
-                      {!node.isTitle && (
-                        <span className="text-primary/40 font-bold shrink-0">
-                          {getPrefix(node.indentation, nodes, nodes.indexOf(node))}
+                      <div 
+                        className="flex gap-2 items-baseline"
+                        style={{ paddingLeft: `${node.indentation * 2}rem` }}
+                      >
+                        {!node.isTitle && (
+                          <span className="text-primary/40 font-bold shrink-0">
+                            {getPrefix(node.indentation, nodes, nodes.indexOf(node))}
+                          </span>
+                        )}
+                        <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
+                          {res.isCurrent ? (
+                            <span className="text-primary/60">&nbsp;</span>
+                          ) : res.original}
                         </span>
-                      )}
-                      <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
-                        {res.isCurrent ? (
-                          <span className="text-primary/60">&nbsp;</span>
-                        ) : res.original}
-                      </span>
-                    </div>
-                    {!res.isTitle && !res.isCurrent && (
-                      <div className="text-xs text-primary/50">
-                        {res.accuracy}%
                       </div>
-                    )}
-                  </motion.div>
-                );
-              });
-            })()}
-          </AnimatePresence>
-        </div>
+                      {!res.isTitle && !res.isCurrent && (
+                        <div className="text-xs text-primary/50">
+                          {res.accuracy}%
+                        </div>
+                      )}
+                    </motion.div>
+                  );
+                });
+              })()}
+            </AnimatePresence>
+          </div>
 
-        <AnimatePresence mode="wait">
-          {phase === "memorize" && currentNode && (
-            <motion.div
-              key="memorize"
-              initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -20, filter: "blur(5px)" }}
-              transition={{ duration: 0.3 }}
-              className="text-center space-y-8 max-w-2xl w-full cursor-pointer"
-              onClick={startRecallPhase}
-              data-testid="area-memorize-tap"
-            >
-              <div className="flex items-center justify-center gap-2 text-primary/60 mb-4 animate-pulse">
-                <Eye className="w-5 h-5" />
-                <span className="text-xs font-mono tracking-widest">MEMORIZE_SEQUENCE</span>
-                <span className="text-xs font-mono tracking-widest opacity-60">• TAP TO CONTINUE</span>
-              </div>
-              
-              <div className="relative p-12 bg-black/40 border-y border-primary/20 backdrop-blur-md">
-                 <h2 
-                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
-                 >
-                   {!currentNode.isTitle && (
-                     <span className="text-primary/40 text-right">{getPrefix(currentNode.indentation, nodes, nodes.indexOf(currentNode))}</span>
-                   )}
-                   <span className={`text-left ${currentNode.isTitle ? "text-primary glow-text" : ""}`}>
-                    {currentNode.text}
-                   </span>
-                 </h2>
-              </div>
-
-              <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
-                <motion.div 
-                  className="h-full bg-primary"
-                  initial={{ width: "100%" }}
-                  animate={{ width: "0%" }}
-                  transition={{ duration: maxTime / 1000, ease: "linear" }}
-                />
-              </div>
-            </motion.div>
-          )}
-
-          {phase === "showCorrect" && currentNode && (
-            <motion.div
-              key="showCorrect"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.3 }}
-              className="text-center space-y-6 max-w-2xl w-full"
-            >
-              <div className="flex items-center justify-center gap-2 text-destructive/80 mb-4">
-                <Eye className="w-5 h-5" />
-                <span className="text-xs font-mono tracking-widest">REVIEW_CORRECT_ANSWER</span>
-                <span className="text-xs font-mono tracking-widest opacity-60">• {lastAttemptAccuracy}% ACCURACY</span>
-              </div>
-              
-              <div className="relative p-12 bg-destructive/10 border-y border-destructive/30 backdrop-blur-md">
-                 <h2 
-                   className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
-                 >
-                   {!currentNode.isTitle && (
-                     <span className="text-primary/40 text-right">
-                       {getPrefix(currentNode.indentation, nodes, nodes.indexOf(currentNode))}
-                     </span>
-                   )}
-                   <span className="text-left text-primary">
-                    {currentNode.text}
-                   </span>
-                 </h2>
-              </div>
-
-              <div className="text-sm font-mono text-muted-foreground animate-pulse">
-                RETRY IN 3 SECONDS...
-              </div>
-
-              <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
-                <motion.div 
-                  className="h-full bg-destructive"
-                  initial={{ width: "100%" }}
-                  animate={{ width: "0%" }}
-                  transition={{ duration: 3, ease: "linear" }}
-                />
-              </div>
-            </motion.div>
-          )}
-
-          {/* Progressive Mode Level Intro */}
-          {isProgressiveMode && progressivePhase === "levelIntro" && (
-            <motion.div
-              key="levelIntro"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4 }}
-              className="text-center space-y-8 max-w-2xl w-full"
-            >
-              <div className="flex items-center justify-center gap-2 mb-4">
-                <ChevronRight className="w-5 h-5 text-primary" />
-                <span className="text-xs font-mono tracking-widest text-primary">PROGRESSIVE_MODE</span>
-              </div>
-              
-              <div className="relative p-8 bg-black/40 border-y border-primary/20 backdrop-blur-md space-y-6">
-                <div className="text-sm font-mono text-muted-foreground">
-                  LEVEL {getCurrentLevelIndex()} OF {totalNonEmptyLevels}
-                </div>
-                
-                <div className="text-4xl font-bold font-mono text-primary">
-                  {getHierarchyLabel(currentHierarchyLevel)}
-                </div>
-                
-                <div className="text-sm font-mono text-muted-foreground">
-                  {currentLevelNodes.length} {currentLevelNodes.length === 1 ? 'NODE' : 'NODES'} TO RECALL
-                </div>
-                
-                <div className="text-xs font-mono text-muted-foreground/70 mt-4">
-                  Recall each item from memory. Need ≥95% accuracy to advance.
-                </div>
-              </div>
-
-              <Button
-                onClick={handleStartLevel}
-                className="font-mono bg-primary hover:bg-primary/90"
-                data-testid="button-start-level"
+          <AnimatePresence mode="wait">
+            {phase === "memorize" && currentNode && (
+              <motion.div
+                key="memorize"
+                initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, y: -20, filter: "blur(5px)" }}
+                transition={{ duration: 0.3 }}
+                className="text-center space-y-8 max-w-2xl w-full cursor-pointer"
+                onClick={startRecallPhase}
+                data-testid="area-memorize-tap"
               >
-                BEGIN LEVEL
-              </Button>
-            </motion.div>
-          )}
-
-          {/* Progressive Mode Level Summary */}
-          {isProgressiveMode && progressivePhase === "levelSummary" && (
-            <motion.div
-              key="levelSummary"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.3 }}
-              className="text-center space-y-8 max-w-2xl w-full"
-            >
-              <div className="flex items-center justify-center gap-2 mb-4">
-                <ChevronRight className="w-5 h-5 text-primary" />
-                <span className="text-xs font-mono tracking-widest text-primary">LEVEL_COMPLETE</span>
-              </div>
-              
-              <div className="relative p-8 bg-black/40 border-y border-primary/20 backdrop-blur-md space-y-6">
-                <div className="text-lg font-mono text-muted-foreground">
-                  {getHierarchyLabel(currentHierarchyLevel)}
+                <div className="flex items-center justify-center gap-2 text-primary/60 mb-4 animate-pulse">
+                  <Eye className="w-5 h-5" />
+                  <span className="text-xs font-mono tracking-widest">MEMORIZE_SEQUENCE</span>
+                  <span className="text-xs font-mono tracking-widest opacity-60">• TAP TO CONTINUE</span>
                 </div>
                 
-                <div className={`text-6xl font-bold font-mono ${levelAccuracy >= 95 ? 'text-green-400' : 'text-destructive'}`}>
-                  {levelAccuracy}%
-                </div>
-                
-                <div className="text-sm font-mono text-muted-foreground">
-                  {(() => {
-                    const nextLvl = findNextNonEmptyLevel(currentHierarchyLevel);
-                    if (levelAccuracy >= 95) {
-                      return nextLvl !== -1 
-                        ? "EXCELLENT! ADVANCING TO NEXT LEVEL..." 
-                        : "PERFECT! ALL LEVELS COMPLETE!";
-                    }
-                    return "ACCURACY BELOW 95% - SESSION ENDING";
-                  })()}
+                <div className="relative p-12 bg-black/40 border-y border-primary/20 backdrop-blur-md">
+                   <h2 
+                     className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
+                   >
+                     {!currentNode.isTitle && (
+                       <span className="text-primary/40 text-right">{getPrefix(currentNode.indentation, nodes, nodes.indexOf(currentNode))}</span>
+                     )}
+                     <span className={`text-left ${currentNode.isTitle ? "text-primary glow-text" : ""}`}>
+                      {currentNode.text}
+                     </span>
+                   </h2>
                 </div>
 
                 <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full ${levelAccuracy >= 95 ? 'bg-green-400' : 'bg-destructive'}`}
-                    style={{ width: `${levelAccuracy}%` }}
+                  <motion.div 
+                    className="h-full bg-primary"
+                    initial={{ width: "100%" }}
+                    animate={{ width: "0%" }}
+                    transition={{ duration: maxTime / 1000, ease: "linear" }}
                   />
                 </div>
-              </div>
+              </motion.div>
+            )}
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button
-                  onClick={handleRepeatLevel}
-                  variant="outline"
-                  className="font-mono border-primary/20 hover:border-primary/50"
-                  data-testid="button-repeat-level"
-                >
-                  REPEAT LAST LEVEL
-                </Button>
-                <Button
-                  onClick={handleProgressiveContinue}
-                  className={`font-mono ${
-                    levelAccuracy >= 95 && findNextNonEmptyLevel(currentHierarchyLevel) !== -1
-                      ? 'bg-green-500 hover:bg-green-600 text-white'
-                      : 'bg-primary hover:bg-primary/90'
-                  }`}
-                  data-testid="button-progressive-continue"
-                >
-                  {(() => {
-                    const nextLvl = findNextNonEmptyLevel(currentHierarchyLevel);
-                    if (levelAccuracy >= 95 && nextLvl !== -1) {
-                      return `ADVANCE TO ${getHierarchyLabel(nextLvl)}`;
-                    }
-                    return 'VIEW RESULTS';
-                  })()}
-                </Button>
-              </div>
-            </motion.div>
-          )}
+            {phase === "showCorrect" && currentNode && (
+              <motion.div
+                key="showCorrect"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.3 }}
+                className="text-center space-y-6 max-w-2xl w-full"
+              >
+                <div className="flex items-center justify-center gap-2 text-destructive/80 mb-4">
+                  <Eye className="w-5 h-5" />
+                  <span className="text-xs font-mono tracking-widest">REVIEW_CORRECT_ANSWER</span>
+                  <span className="text-xs font-mono tracking-widest opacity-60">• {lastAttemptAccuracy}% ACCURACY</span>
+                </div>
+                
+                <div className="relative p-12 bg-destructive/10 border-y border-destructive/30 backdrop-blur-md">
+                   <h2 
+                     className="text-2xl md:text-4xl font-mono text-foreground leading-relaxed flex gap-4 justify-start items-baseline"
+                   >
+                     {!currentNode.isTitle && (
+                       <span className="text-primary/40 text-right">
+                         {getPrefix(currentNode.indentation, nodes, nodes.indexOf(currentNode))}
+                       </span>
+                     )}
+                     <span className="text-left text-primary">
+                      {currentNode.text}
+                     </span>
+                   </h2>
+                </div>
 
-          {(phase === "recall" || phase === "retry") && progressivePhase === "playing" && currentNode && (
-            <motion.div
-              key={phase}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.2 }}
-              className="w-full max-w-xl space-y-6"
-            >
-              {/* Progressive mode header with level progress */}
-              {isProgressiveMode && (
-                <div className="text-center mb-2">
-                  <div className="text-xs font-mono text-primary/80">
-                    LEVEL {getCurrentLevelIndex()}/{totalNonEmptyLevels} — {getHierarchyLabel(currentHierarchyLevel)}
+                <div className="text-sm font-mono text-muted-foreground animate-pulse">
+                  RETRY IN 3 SECONDS...
+                </div>
+
+                <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
+                  <motion.div 
+                    className="h-full bg-destructive"
+                    initial={{ width: "100%" }}
+                    animate={{ width: "0%" }}
+                    transition={{ duration: 3, ease: "linear" }}
+                  />
+                </div>
+              </motion.div>
+            )}
+
+            {/* Progressive Mode Level Intro */}
+            {isProgressiveMode && progressivePhase === "levelIntro" && (
+              <motion.div
+                key="levelIntro"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.4 }}
+                className="text-center space-y-8 max-w-2xl w-full"
+              >
+                <div className="flex items-center justify-center gap-2 mb-4">
+                  <ChevronRight className="w-5 h-5 text-primary" />
+                  <span className="text-xs font-mono tracking-widest text-primary">PROGRESSIVE_MODE</span>
+                </div>
+                
+                <div className="relative p-8 bg-black/40 border-y border-primary/20 backdrop-blur-md space-y-6">
+                  <div className="text-sm font-mono text-muted-foreground">
+                    LEVEL {getCurrentLevelIndex()} OF {totalNonEmptyLevels}
                   </div>
-                  <div className="text-xs font-mono text-muted-foreground mt-1">
-                    NODE {progressiveIndexInLevel + 1} OF {currentLevelNodes.length}
+                  
+                  <div className="text-4xl font-bold font-mono text-primary">
+                    {getHierarchyLabel(currentHierarchyLevel)}
+                  </div>
+                  
+                  <div className="text-sm font-mono text-muted-foreground">
+                    {currentLevelNodes.length} {currentLevelNodes.length === 1 ? 'NODE' : 'NODES'} TO RECALL
+                  </div>
+                  
+                  <div className="text-xs font-mono text-muted-foreground/70 mt-4">
+                    Recall each item from memory. Need ≥95% accuracy to advance.
                   </div>
                 </div>
-              )}
-               <div className="flex items-center justify-center gap-2 mb-4" style={{ color: phase === "retry" ? "rgb(251 146 60)" : undefined }}>
-                <EyeOff className="w-5 h-5" />
-                <span className="text-xs font-mono tracking-widest">
-                  {phase === "retry" ? "RETRY_SEQUENCE" : "RECALL_SEQUENCE"}
-                </span>
-                {phase === "retry" && (
-                  <span className="text-xs font-mono tracking-widest opacity-60">• TRY AGAIN</span>
-                )}
-              </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="relative">
-                  <Input
-                    ref={inputRef}
-                    onFocus={() => inputIsReady.current = true}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder={
-                      phase === "retry"
-                        ? (isShowingGhost ? "" : "Type the correct answer...")
-                        : (isShowingGhost ? "" : (isTouchDevice ? "Type... (hold PEEK to see)" : "Type... (SHIFT+SPACE to peek)"))
-                    }
-                    className={`h-16 text-lg md:text-xl font-mono bg-black/50 focus:ring-primary/30 ${
-                      phase === "retry" ? "border-orange-500/50" : "border-primary/50"
-                    }`}
-                    autoComplete="off"
-                    autoFocus
-                    data-testid="input-recall"
-                  />
-                  {isShowingGhost && (
-                    <div className="absolute inset-0 flex items-center pointer-events-none px-3 h-16">
-                      <span className="text-lg md:text-xl font-mono text-transparent">{input}</span>
-                      <span className="text-lg md:text-xl font-mono text-primary/40">{getGhostText()}</span>
-                    </div>
-                  )}
-                  <Button 
-                    type="submit" 
-                    size="icon" 
-                    className={`absolute right-2 top-2 h-12 w-12 border-0 ${
-                      phase === "retry" 
-                        ? "bg-orange-500/20 hover:bg-orange-500/40 text-orange-400" 
-                        : "bg-primary/20 hover:bg-primary/40 text-primary"
-                    }`}
+                <Button
+                  onClick={handleStartLevel}
+                  className="font-mono bg-primary hover:bg-primary/90"
+                  data-testid="button-start-level"
+                >
+                  BEGIN LEVEL
+                </Button>
+              </motion.div>
+            )}
+
+            {/* Progressive Mode Level Summary */}
+            {isProgressiveMode && progressivePhase === "levelSummary" && (
+              <motion.div
+                key="levelSummary"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.3 }}
+                className="text-center space-y-8 max-w-2xl w-full"
+              >
+                <div className="flex items-center justify-center gap-2 mb-4">
+                  <ChevronRight className="w-5 h-5 text-primary" />
+                  <span className="text-xs font-mono tracking-widest text-primary">LEVEL_COMPLETE</span>
+                </div>
+                
+                <div className="relative p-8 bg-black/40 border-y border-primary/20 backdrop-blur-md space-y-6">
+                  <div className="text-lg font-mono text-muted-foreground">
+                    {getHierarchyLabel(currentHierarchyLevel)}
+                  </div>
+                  
+                  <div className={`text-6xl font-bold font-mono ${levelAccuracy >= 95 ? 'text-green-400' : 'text-destructive'}`}>
+                    {levelAccuracy}%
+                  </div>
+                  
+                  <div className="text-sm font-mono text-muted-foreground">
+                    {(() => {
+                      const nextLvl = findNextNonEmptyLevel(currentHierarchyLevel);
+                      if (levelAccuracy >= 95) {
+                        return nextLvl !== -1 
+                          ? "EXCELLENT! ADVANCING TO NEXT LEVEL..." 
+                          : "PERFECT! ALL LEVELS COMPLETE!";
+                      }
+                      return "ACCURACY BELOW 95% - SESSION ENDING";
+                    })()}
+                  </div>
+
+                  <div className="w-full h-1 bg-secondary/20 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full ${levelAccuracy >= 95 ? 'bg-green-400' : 'bg-destructive'}`}
+                      style={{ width: `${levelAccuracy}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <Button
+                    onClick={handleRepeatLevel}
+                    variant="outline"
+                    className="font-mono border-primary/20 hover:border-primary/50"
+                    data-testid="button-repeat-level"
                   >
-                    <Send className="w-5 h-5" />
+                    REPEAT LAST LEVEL
+                  </Button>
+                  <Button
+                    onClick={handleProgressiveContinue}
+                    className={`font-mono ${
+                      levelAccuracy >= 95 && findNextNonEmptyLevel(currentHierarchyLevel) !== -1
+                        ? 'bg-green-500 hover:bg-green-600 text-white'
+                        : 'bg-primary hover:bg-primary/90'
+                    }`}
+                    data-testid="button-progressive-continue"
+                  >
+                    {(() => {
+                      const nextLvl = findNextNonEmptyLevel(currentHierarchyLevel);
+                      if (levelAccuracy >= 95 && nextLvl !== -1) {
+                        return `ADVANCE TO ${getHierarchyLabel(nextLvl)}`;
+                      }
+                      return 'VIEW RESULTS';
+                    })()}
                   </Button>
                 </div>
-                <div className="flex justify-between items-center text-xs font-mono text-muted-foreground px-1">
-                  <span>ENTER_TO_SUBMIT</span>
-                  <button
-                    type="button"
-                    onTouchStart={handleTouchStart}
-                    onTouchEnd={handleTouchEnd}
-                    onMouseDown={handleTouchStart}
-                    onMouseUp={handleTouchEnd}
-                    onMouseLeave={handleTouchEnd}
-                    className="px-3 py-1 bg-primary/20 border border-primary/30 rounded text-primary hover:bg-primary/30 active:bg-primary/40 select-none touch-none"
-                  >
-                    PEEK
-                  </button>
-                  <span>INDENT_LEVEL: {currentNode.indentation}</span>
+              </motion.div>
+            )}
+
+            {(phase === "recall" || phase === "retry") && progressivePhase === "playing" && currentNode && (
+              <motion.div
+                key={phase}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.2 }}
+                className="w-full max-w-xl space-y-6"
+              >
+                {/* Progressive mode header with level progress */}
+                {isProgressiveMode && (
+                  <div className="text-center mb-2">
+                    <div className="text-xs font-mono text-primary/80">
+                      LEVEL {getCurrentLevelIndex()}/{totalNonEmptyLevels} — {getHierarchyLabel(currentHierarchyLevel)}
+                    </div>
+                    <div className="text-xs font-mono text-muted-foreground mt-1">
+                      NODE {progressiveIndexInLevel + 1} OF {currentLevelNodes.length}
+                    </div>
+                  </div>
+                )}
+                 <div className="flex items-center justify-center gap-2 mb-4" style={{ color: phase === "retry" ? "rgb(251 146 60)" : undefined }}>
+                  <EyeOff className="w-5 h-5" />
+                  <span className="text-xs font-mono tracking-widest">
+                    {phase === "retry" ? "RETRY_SEQUENCE" : "RECALL_SEQUENCE"}
+                  </span>
+                  {phase === "retry" && (
+                    <span className="text-xs font-mono tracking-widest opacity-60">• TRY AGAIN</span>
+                  )}
                 </div>
-              </form>
-            </motion.div>
-          )}
-        </AnimatePresence>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="relative">
+                    <Input
+                      ref={inputRef}
+                      onFocus={() => inputIsReady.current = true}
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      placeholder={
+                        phase === "retry"
+                          ? (isShowingGhost ? "" : "Type the correct answer...")
+                          : (isShowingGhost ? "" : (isTouchDevice ? "Type... (hold PEEK to see)" : "Type... (SHIFT+SPACE to peek)"))
+                      }
+                      className={`h-16 text-lg md:text-xl font-mono bg-black/50 focus:ring-primary/30 ${
+                        phase === "retry" ? "border-orange-500/50" : "border-primary/50"
+                      }`}
+                      autoComplete="off"
+                      autoFocus
+                      data-testid="input-recall"
+                    />
+                    {isShowingGhost && (
+                      <div className="absolute inset-0 flex items-center pointer-events-none px-3 h-16">
+                        <span className="text-lg md:text-xl font-mono text-transparent">{input}</span>
+                        <span className="text-lg md:text-xl font-mono text-primary/40">{getGhostText()}</span>
+                      </div>
+                    )}
+                    <Button 
+                      type="submit" 
+                      size="icon" 
+                      className={`absolute right-2 top-2 h-12 w-12 border-0 ${
+                        phase === "retry" 
+                          ? "bg-orange-500/20 hover:bg-orange-500/40 text-orange-400" 
+                          : "bg-primary/20 hover:bg-primary/40 text-primary"
+                      }`}
+                    >
+                      <Send className="w-5 h-5" />
+                    </Button>
+                  </div>
+                  <div className="flex justify-between items-center text-xs font-mono text-muted-foreground px-1">
+                    <span>ENTER_TO_SUBMIT</span>
+                    <button
+                      type="button"
+                      onTouchStart={handleTouchStart}
+                      onTouchEnd={handleTouchEnd}
+                      onMouseDown={handleTouchStart}
+                      onMouseUp={handleTouchEnd}
+                      onMouseLeave={handleTouchEnd}
+                      className="px-3 py-1 bg-primary/20 border border-primary/30 rounded text-primary hover:bg-primary/30 active:bg-primary/40 select-none touch-none"
+                    >
+                      PEEK
+                    </button>
+                    <span>INDENT_LEVEL: {currentNode.indentation}</span>
+                  </div>
+                </form>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       <Button variant="ghost" className="mt-8 text-muted-foreground hover:text-destructive text-xs font-mono" onClick={onExit}>
