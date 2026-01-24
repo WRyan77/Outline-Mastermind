@@ -69,6 +69,19 @@ export function Uploader({ onStart }: UploaderProps) {
       // And replace non-breaking spaces with regular spaces
       // Remove null bytes and other control characters that might cause issues
       content = content.replace(/Õ/g, "'").replace(/\u00A0/g, " ").replace(/\0/g, "");
+
+      // If the content isn't indented, try to auto-indent it for visualization
+      const lines = content.split('\n');
+      const hasIndentation = lines.some(line => line.trim() && (line.startsWith(' ') || line.startsWith('\t')));
+      
+      if (!hasIndentation) {
+        const nodes = parseOutline(content);
+        content = nodes.map(node => {
+          const indent = "    ".repeat(node.indentation);
+          return `${indent}${node.text}`;
+        }).join('\n');
+      }
+
       setText(content);
     } catch (error) {
       toast({
