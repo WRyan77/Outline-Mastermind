@@ -78,7 +78,8 @@ export function Uploader({ onStart }: UploaderProps) {
         const nodes = parseOutline(content);
         content = nodes.map(node => {
           const indent = "    ".repeat(node.indentation);
-          return `${indent}${node.text}`;
+          const prefix = node.manualPrefix ? `${node.manualPrefix} ` : "";
+          return `${indent}${prefix}${node.text}`;
         }).join('\n');
       }
 
