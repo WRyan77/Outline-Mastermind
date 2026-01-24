@@ -70,10 +70,6 @@ export function Uploader({ onStart }: UploaderProps) {
       // Remove null bytes and other control characters that might cause issues
       content = content.replace(/Õ/g, "'").replace(/\u00A0/g, " ").replace(/\0/g, "");
       setText(content);
-      toast({
-        title: "Upload Successful",
-        description: `Loaded content from ${file.name}`,
-      });
     } catch (error) {
       toast({
         title: "Upload Failed",
