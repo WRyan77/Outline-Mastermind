@@ -1,11 +1,12 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { parseOutline, OutlineNode } from "@/lib/game-logic";
-import { Play, FileText, Upload, RefreshCw } from "lucide-react";
+import { Play, FileText, Upload, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { OutlinePreview } from "./outline-preview";
 
 interface UploaderProps {
   onStart: (nodes: OutlineNode[], level: number) => void;
@@ -15,8 +16,12 @@ export function Uploader({ onStart }: UploaderProps) {
   const [text, setText] = useState("");
   const [level, setLevel] = useState(7);
   const [isUploading, setIsUploading] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(true);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const parsedNodes = useMemo(() => parseOutline(text), [text]);
+  const hasContent = parsedNodes.length > 0;
 
   const handleStart = () => {
     const nodes = parseOutline(text);
@@ -36,6 +41,7 @@ export function Uploader({ onStart }: UploaderProps) {
       const response = await fetch(`${import.meta.env.BASE_URL}sample-outline.txt`);
       const sampleText = await response.text();
       setText(sampleText);
+      setIsEditMode(false);
     } catch (error) {
       toast({
         title: "Error",
@@ -84,6 +90,7 @@ export function Uploader({ onStart }: UploaderProps) {
       }
 
       setText(content);
+      setIsEditMode(false);
     } catch (error) {
       toast({
         title: "Upload Failed",
@@ -115,6 +122,18 @@ export function Uploader({ onStart }: UploaderProps) {
               &gt; INPUT_STREAM
             </label>
             <div className="flex flex-row gap-2 w-auto shrink-0">
+              {hasContent && !isEditMode && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsEditMode(true)}
+                  className="text-xs font-mono text-muted-foreground hover:text-primary min-h-[44px] px-2 sm:px-3"
+                  data-testid="button-edit-outline"
+                >
+                  <Pencil className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">EDIT</span>
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -148,10 +167,11 @@ export function Uploader({ onStart }: UploaderProps) {
             </div>
           </div>
           
-          <Textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={`> HOW TO PLAY:
+          {isEditMode ? (
+            <Textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={`> HOW TO PLAY:
 1. Paste or upload your outline here
 2. Pick a difficulty level below
 3. Memorize each line, then type it from memory
@@ -168,9 +188,12 @@ Hold SHIFT+SPACE to peek at any level (30% penalty)
 > FORMATTING TIPS:
 Use tabs or 4 spaces for indentation
 Prefixes like I. A. 1. are auto-detected`}
-            className="min-h-[250px] sm:min-h-[300px] font-mono text-base sm:text-sm bg-black/60 border-primary/30 focus:border-primary/50 resize-y text-primary/90 placeholder:text-muted-foreground/50 selection:bg-primary/20 leading-relaxed tracking-tight p-6"
-            spellCheck={false}
-          />
+              className="min-h-[250px] sm:min-h-[300px] font-mono text-base sm:text-sm bg-black/60 border-primary/30 focus:border-primary/50 resize-y text-primary/90 placeholder:text-muted-foreground/50 selection:bg-primary/20 leading-relaxed tracking-tight p-6"
+              spellCheck={false}
+            />
+          ) : (
+            <OutlinePreview nodes={parsedNodes} />
+          )}
 
           <div className="flex flex-col gap-4 pt-4">
              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
