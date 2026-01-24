@@ -537,75 +537,81 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
         }`}>
           <AnimatePresence>
             {(() => {
+              const displayResults = [];
+              
               if (!isProgressiveMode) {
-                return results.map((res, idx) => {
-                  const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
-                  return (
-                    <motion.div
-                      key={res.nodeId}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
-                    >
-                      <div 
-                        className="flex gap-2 items-baseline"
-                        style={{ paddingLeft: `${node.indentation * 2}rem` }}
-                      >
-                        {!node.isTitle && (
-                          <span className="text-primary/40 font-bold shrink-0">
-                            {getPrefix(node.indentation, nodes, nodes.indexOf(node))}
-                          </span>
-                        )}
-                        <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
-                          {res.original}
-                        </span>
-                      </div>
-                      {!res.isTitle && (
-                        <div className="text-xs text-primary/50">
-                          {res.accuracy}%
-                        </div>
-                      )}
-                    </motion.div>
-                  );
+                displayResults.push(...results.map((res, idx) => ({
+                  ...res,
+                  node: nodes.find(n => n.id === res.nodeId) || nodes[idx]
+                })));
+              } else {
+                // Progressive Mode: Sort results by their actual index in the 'nodes' array to maintain hierarchy
+                const sortedResults = [...results].sort((a, b) => {
+                  const nodeAIdx = nodes.findIndex(n => n.id === a.nodeId);
+                  const nodeBIdx = nodes.findIndex(n => n.id === b.nodeId);
+                  return nodeAIdx - nodeBIdx;
+                });
+
+                displayResults.push(...sortedResults.filter((res) => {
+                  const node = nodes.find(n => n.id === res.nodeId);
+                  if (!node) return false;
+                  
+                  // Only show nodes up to the current hierarchy level
+                  if (node.indentation > currentHierarchyLevel) return false;
+                  
+                  const currentNodeIdx = nodes.findIndex(n => n.id === currentNode?.id);
+                  const resNodeIdx = nodes.findIndex(n => n.id === node.id);
+                  
+                  // For the current hierarchy level, only show nodes that have already been completed in this round
+                  if (node.indentation === currentHierarchyLevel) {
+                    const currentLevelNodes = getNodesAtLevel(currentHierarchyLevel);
+                    const resIndexInLevel = currentLevelNodes.findIndex(n => n.id === node.id);
+                    return resIndexInLevel <= progressiveIndexInLevel;
+                  }
+                  
+                  // For parent levels (indentation < currentHierarchyLevel)
+                  // We show nodes that appear before the current node in the original outline
+                  return resNodeIdx < currentNodeIdx;
+                }).map(res => ({
+                  ...res,
+                  node: nodes.find(n => n.id === res.nodeId)
+                })));
+              }
+
+              // Add current node being answered (if in recall phase)
+              if ((phase === "recall" || phase === "retry" || phase === "memorize") && currentNode && progressivePhase === "playing") {
+                // Check if already in results (standard mode moves next after submit)
+                const alreadyInResults = results.some(r => r.nodeId === currentNode.id);
+                if (!alreadyInResults) {
+                  displayResults.push({
+                    nodeId: currentNode.id,
+                    original: "", // Will be filled by input in real-time if needed, but for now we just want prefix
+                    isCurrent: true,
+                    node: currentNode
+                  });
+                }
+              }
+
+              // In Progressive mode, we might need to resort after adding current node
+              if (isProgressiveMode) {
+                displayResults.sort((a, b) => {
+                  const nodeAIdx = nodes.findIndex(n => n.id === a.node.id);
+                  const nodeBIdx = nodes.findIndex(n => n.id === b.node.id);
+                  return nodeAIdx - nodeBIdx;
                 });
               }
 
-              // Progressive Mode: Sort results by their actual index in the 'nodes' array to maintain hierarchy
-              const sortedResults = [...results].sort((a, b) => {
-                const nodeAIdx = nodes.findIndex(n => n.id === a.nodeId);
-                const nodeBIdx = nodes.findIndex(n => n.id === b.nodeId);
-                return nodeAIdx - nodeBIdx;
-              });
-
-              return sortedResults.filter((res) => {
-                const node = nodes.find(n => n.id === res.nodeId);
-                if (!node) return false;
-                
-                // Only show nodes up to the current hierarchy level
-                if (node.indentation > currentHierarchyLevel) return false;
-                
-                const currentNodeIdx = nodes.findIndex(n => n.id === currentNode?.id);
-                const resNodeIdx = nodes.findIndex(n => n.id === node.id);
-                
-                // For the current hierarchy level, only show nodes that have already been completed in this round
-                if (node.indentation === currentHierarchyLevel) {
-                  const currentLevelNodes = getNodesAtLevel(currentHierarchyLevel);
-                  const resIndexInLevel = currentLevelNodes.findIndex(n => n.id === node.id);
-                  return resIndexInLevel <= progressiveIndexInLevel;
-                }
-                
-                // For parent levels (indentation < currentHierarchyLevel)
-                // We show nodes that appear before the current node in the original outline
-                return resNodeIdx < currentNodeIdx;
-              }).map((res) => {
-                const node = nodes.find(n => n.id === res.nodeId);
+              return displayResults.map((res) => {
+                const node = res.node;
                 if (!node) return null;
                 return (
                   <motion.div
                     key={res.nodeId}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="font-mono text-sm border-l-2 border-primary/30 pl-4 py-1 flex justify-between items-center"
+                    className={`font-mono text-sm border-l-2 pl-4 py-1 flex justify-between items-center ${
+                      res.isCurrent ? "border-primary animate-pulse opacity-100" : "border-primary/30"
+                    }`}
                   >
                     <div 
                       className="flex gap-2 items-baseline"
@@ -617,10 +623,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                         </span>
                       )}
                       <span className={`${node.isTitle ? "text-lg font-bold text-primary" : "text-foreground/90"}`}>
-                        {res.original}
+                        {res.isCurrent ? (
+                          <span className="text-primary/60 italic">... TYPE_FROM_MEMORY ...</span>
+                        ) : res.original}
                       </span>
                     </div>
-                    {!res.isTitle && (
+                    {!res.isTitle && !res.isCurrent && (
                       <div className="text-xs text-primary/50">
                         {res.accuracy}%
                       </div>
