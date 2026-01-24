@@ -110,12 +110,12 @@ export function Results({ score, results, nodes, onRestart, onHome }: ResultsPro
         </div>
       </div>
 
-      <Card className="w-full max-h-[50vh] flex flex-col bg-card/50 backdrop-blur border-border/50">
-        <div className="p-4 border-b border-border bg-muted/20">
+      <Card className="w-full max-h-[50vh] flex flex-col bg-card/50 backdrop-blur border-border/50 overflow-hidden">
+        <div className="p-4 border-b border-border bg-muted/20 shrink-0">
           <h3 className="font-mono text-sm font-semibold text-muted-foreground">PERFORMANCE_LOG</h3>
         </div>
-        <ScrollArea className="flex-1 p-4">
-          <div className="space-y-4">
+        <ScrollArea className="flex-1 min-h-0">
+          <div className="space-y-4 p-4">
             {results.map((res, idx) => {
               const node = nodes.find(n => n.id === res.nodeId) || nodes[idx];
               // Safety check if node isn't found
