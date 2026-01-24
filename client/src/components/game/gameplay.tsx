@@ -541,7 +541,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
             <div className="flex flex-col items-end gap-1">
               <span className="text-xs font-mono text-muted-foreground">CURRENT_SCORE</span>
               <span className="text-xl font-mono text-primary font-bold tabular-nums">
-                {totalScore.toString().padStart(6, '0')}
+                {Math.floor(totalScore).toString().padStart(6, '0')}
               </span>
             </div>
           </div>
