@@ -73,13 +73,13 @@ export function Results({ score, results, nodes, onRestart, onHome }: ResultsPro
   const averageAccuracy = Math.round(results.reduce((acc, curr) => acc + curr.accuracy, 0) / results.length);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-4 w-full max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-700">
+    <div className="flex flex-col items-center justify-center min-h-screen p-3 sm:p-4 w-full max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-700">
       
-      <div className="text-center mb-8 space-y-2">
-        <div className="inline-flex items-center justify-center p-4 rounded-full bg-primary/10 mb-4 ring-1 ring-primary/40 shadow-[0_0_20px_rgba(14,165,233,0.3)]">
-          <Trophy className="w-12 h-12 text-primary" />
+      <div className="text-center mb-6 sm:mb-8 space-y-2">
+        <div className="inline-flex items-center justify-center p-3 sm:p-4 rounded-full bg-primary/10 mb-3 sm:mb-4 ring-1 ring-primary/40 shadow-[0_0_20px_rgba(14,165,233,0.3)]">
+          <Trophy className="w-10 h-10 sm:w-12 sm:h-12 text-primary" />
         </div>
-        <h1 className="text-4xl font-bold font-mono text-foreground">MISSION_COMPLETE</h1>
+        <h1 className="text-2xl sm:text-4xl font-bold font-mono text-foreground">MISSION_COMPLETE</h1>
         
         {/* Leaderboard Section */}
         <div className="mt-6 mb-8 bg-card/30 p-4 rounded-lg border border-primary/20 backdrop-blur-sm max-w-xl mx-auto">
@@ -96,14 +96,14 @@ export function Results({ score, results, nodes, onRestart, onHome }: ResultsPro
           </div>
         </div>
 
-        <div className="flex gap-8 justify-center mt-4">
+        <div className="flex gap-6 sm:gap-8 justify-center mt-4">
           <div className="text-center">
-            <p className="text-xs text-muted-foreground font-mono">TOTAL_SCORE</p>
-            <p className="text-3xl font-bold text-primary font-mono">{score.toLocaleString()}</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground font-mono">SCORE</p>
+            <p className="text-2xl sm:text-3xl font-bold text-primary font-mono">{score.toLocaleString()}</p>
           </div>
           <div className="text-center">
-            <p className="text-xs text-muted-foreground font-mono">ACCURACY</p>
-            <p className={`text-3xl font-bold font-mono ${averageAccuracy > 80 ? 'text-green-400' : 'text-yellow-400'}`}>
+            <p className="text-[10px] sm:text-xs text-muted-foreground font-mono">ACCURACY</p>
+            <p className={`text-2xl sm:text-3xl font-bold font-mono ${averageAccuracy > 80 ? 'text-green-400' : 'text-yellow-400'}`}>
               {averageAccuracy}%
             </p>
           </div>
@@ -142,14 +142,14 @@ export function Results({ score, results, nodes, onRestart, onHome }: ResultsPro
                   </div>
                   
                   <div 
-                    className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm font-mono border-l-2 border-primary/10 pl-3"
-                    style={{ marginLeft: `${node.indentation * 24}px` }}
+                    className="flex flex-col gap-2 text-xs sm:text-sm font-mono border-l-2 border-primary/10 pl-2 sm:pl-3"
+                    style={{ marginLeft: `${Math.min(node.indentation * 16, 48)}px` }}
                   >
-                    <div className="text-muted-foreground">
+                    <div className="text-muted-foreground break-words">
                       <span className="text-[10px] uppercase opacity-50 block">Original</span>
                       {res.original}
                     </div>
-                    <div className={res.accuracy === 100 ? "text-green-400/80" : "text-white"}>
+                    <div className={`break-words ${res.accuracy === 100 ? "text-green-400/80" : "text-white"}`}>
                       <span className="text-[10px] uppercase opacity-50 block">Input</span>
                       {res.input || <span className="text-red-500/50 italic">Empty</span>}
                     </div>
@@ -161,14 +161,14 @@ export function Results({ score, results, nodes, onRestart, onHome }: ResultsPro
         </ScrollArea>
       </Card>
 
-      <div className="flex gap-4 mt-8">
-        <Button onClick={onHome} variant="outline" className="font-mono border-primary/20 hover:border-primary/50">
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-6 sm:mt-8 w-full sm:w-auto">
+        <Button onClick={onHome} variant="outline" className="font-mono border-primary/20 hover:border-primary/50 min-h-[48px] text-sm">
           <Home className="w-4 h-4 mr-2" />
-          RETURN_HOME
+          HOME
         </Button>
-        <Button onClick={onRestart} className="font-mono bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button onClick={onRestart} className="font-mono bg-primary text-primary-foreground hover:bg-primary/90 min-h-[48px] text-sm">
           <RefreshCcw className="w-4 h-4 mr-2" />
-          RESTART_MISSION
+          RESTART
         </Button>
       </div>
 

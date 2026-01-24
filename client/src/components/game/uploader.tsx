@@ -110,21 +110,21 @@ export function Uploader({ onStart }: UploaderProps) {
 
       <Card className="w-full p-6 bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg shadow-primary/5">
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
             <label className="text-sm font-medium font-mono text-primary">
               &gt; INPUT_STREAM
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-col xs:flex-row gap-2 w-full sm:w-auto">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="text-xs font-mono text-muted-foreground hover:text-primary"
+                className="text-xs font-mono text-muted-foreground hover:text-primary min-h-[44px] justify-center"
                 data-testid="button-upload-outline"
               >
-                <Upload className="w-3 h-3 mr-2" />
-                {isUploading ? "READING..." : "UPLOAD_DATA"}
+                <Upload className="w-4 h-4 mr-2" />
+                {isUploading ? "READING..." : "UPLOAD"}
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -137,11 +137,11 @@ export function Uploader({ onStart }: UploaderProps) {
                 variant="ghost"
                 size="sm"
                 onClick={loadSample}
-                className="text-xs font-mono text-muted-foreground hover:text-primary"
+                className="text-xs font-mono text-muted-foreground hover:text-primary min-h-[44px] justify-center"
                 data-testid="button-load-sample"
               >
-                <FileText className="w-3 h-3 mr-2" />
-                LOAD_SAMPLE_DATA
+                <FileText className="w-4 h-4 mr-2" />
+                SAMPLE
               </Button>
             </div>
           </div>
@@ -166,17 +166,17 @@ Hold SHIFT+SPACE to peek at any level (30% penalty)
 > FORMATTING TIPS:
 Use tabs or 4 spaces for indentation
 Prefixes like I. A. 1. are auto-detected`}
-            className="min-h-[300px] font-mono text-sm bg-black/40 border-primary/20 focus:border-primary/50 resize-y"
+            className="min-h-[250px] sm:min-h-[300px] font-mono text-base sm:text-sm bg-black/40 border-primary/20 focus:border-primary/50 resize-y"
             spellCheck={false}
           />
 
-          <div className="flex flex-col sm:flex-row gap-4 pt-4">
-             <div className="flex items-center gap-2 flex-1">
-                <span className="font-mono text-sm text-muted-foreground">DIFFICULTY_LEVEL:</span>
+          <div className="flex flex-col gap-4 pt-4">
+             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <span className="font-mono text-sm text-muted-foreground shrink-0">DIFFICULTY:</span>
                 <select 
                   value={level} 
                   onChange={(e) => setLevel(Number(e.target.value))}
-                  className="bg-black/40 border border-primary/20 rounded px-2 py-1 font-mono text-sm focus:outline-none focus:border-primary text-foreground"
+                  className="bg-black/40 border border-primary/20 rounded px-3 py-2 font-mono text-base sm:text-sm focus:outline-none focus:border-primary text-foreground min-h-[44px] w-full sm:w-auto"
                 >
                   <option value={7}>PROGRESSIVE LEARNING</option>
                   <option value={1}>LEVEL 1 (10s)</option>
@@ -190,10 +190,10 @@ Prefixes like I. A. 1. are auto-detected`}
             <Button 
               onClick={handleStart} 
               size="lg"
-              className="w-full sm:w-auto font-mono bg-primary text-primary-foreground hover:bg-primary/90"
+              className="w-full font-mono bg-primary text-primary-foreground hover:bg-primary/90 min-h-[48px] text-base"
             >
-              <Play className="w-4 h-4 mr-2" />
-              INITIATE_SEQUENCE
+              <Play className="w-5 h-5 mr-2" />
+              START
             </Button>
           </div>
         </div>

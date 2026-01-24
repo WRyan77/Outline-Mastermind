@@ -513,16 +513,16 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   if (!currentNode && progressivePhase !== "levelSummary") return null;
 
   return (
-    <div className="flex flex-col items-center justify-between min-h-screen py-8 px-4 w-full max-w-4xl mx-auto relative overflow-hidden">
+    <div className="flex flex-col items-center justify-between min-h-screen py-4 sm:py-8 px-3 sm:px-4 w-full max-w-4xl mx-auto relative overflow-hidden">
       {/* Top Bar: Progress & Score */}
-      <div className="w-full flex justify-between items-center mb-8 bg-card/30 p-4 rounded-lg border border-border backdrop-blur-sm z-10">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-mono text-muted-foreground">
-            {isProgressiveMode ? getHierarchyLabel(currentHierarchyLevel) : "PROGRESS_STATUS"}
+      <div className="w-full flex justify-between items-center mb-4 sm:mb-8 bg-card/30 p-3 sm:p-4 rounded-lg border border-border backdrop-blur-sm z-10 gap-2">
+        <div className="flex flex-col gap-1 min-w-0 flex-1">
+          <span className="text-[10px] sm:text-xs font-mono text-muted-foreground truncate">
+            {isProgressiveMode ? getHierarchyLabel(currentHierarchyLevel) : "PROGRESS"}
           </span>
           <div className="flex items-center gap-2">
-             <Progress value={progress} className="w-32 h-2" />
-             <span className="text-sm font-mono">
+             <Progress value={progress} className="w-16 sm:w-32 h-2" />
+             <span className="text-xs sm:text-sm font-mono shrink-0">
                {isProgressiveMode 
                  ? `${progressiveIndexInLevel + 1}/${currentLevelNodes.length}`
                  : `${currentIndex + 1}/${nodes.length}`
@@ -530,22 +530,20 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
              </span>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-primary"
-              onClick={() => setIsMuted(!isMuted)}
-            >
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </Button>
-            <div className="flex flex-col items-end gap-1">
-              <span className="text-xs font-mono text-muted-foreground">CURRENT_SCORE</span>
-              <span className="text-xl font-mono text-primary font-bold tabular-nums">
-                {Math.floor(totalScore).toString().padStart(6, '0')}
-              </span>
-            </div>
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-10 w-10 sm:h-8 sm:w-8 text-muted-foreground hover:text-primary"
+            onClick={() => setIsMuted(!isMuted)}
+          >
+            {isMuted ? <VolumeX className="w-5 h-5 sm:w-4 sm:h-4" /> : <Volume2 className="w-5 h-5 sm:w-4 sm:h-4" />}
+          </Button>
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="text-[10px] sm:text-xs font-mono text-muted-foreground hidden sm:block">SCORE</span>
+            <span className="text-lg sm:text-xl font-mono text-primary font-bold tabular-nums">
+              {Math.floor(totalScore).toString().padStart(6, '0')}
+            </span>
           </div>
         </div>
       </div>
@@ -932,8 +930,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     <Send className="w-5 h-5" />
                   </Button>
                 </div>
-                <div className="flex justify-between items-center text-xs font-mono text-muted-foreground px-1">
-                  <span>ENTER_TO_SUBMIT</span>
+                <div className="flex justify-between items-center text-xs sm:text-xs font-mono text-muted-foreground px-1 gap-2">
+                  <span className="hidden sm:inline">ENTER_TO_SUBMIT</span>
+                  <span className="sm:hidden text-[10px]">TAP ➤</span>
                   <button
                     type="button"
                     onTouchStart={handleTouchStart}
@@ -941,11 +940,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     onMouseDown={handleTouchStart}
                     onMouseUp={handleTouchEnd}
                     onMouseLeave={handleTouchEnd}
-                    className="px-3 py-1 bg-primary/20 border border-primary/30 rounded text-primary hover:bg-primary/30 active:bg-primary/40 select-none touch-none"
+                    className="px-4 py-2 min-h-[44px] bg-primary/20 border border-primary/30 rounded text-primary hover:bg-primary/30 active:bg-primary/40 select-none touch-none text-sm font-bold"
                   >
                     PEEK
                   </button>
-                  <span>INDENT_LEVEL: {currentNode.indentation}</span>
+                  <span className="hidden sm:inline">INDENT: {currentNode.indentation}</span>
+                  <span className="sm:hidden text-[10px]">L{currentNode.indentation}</span>
                 </div>
               </form>
             </motion.div>
@@ -953,8 +953,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
         </AnimatePresence>
       </div>
 
-      <Button variant="ghost" className="mt-8 text-muted-foreground hover:text-destructive text-xs font-mono" onClick={onExit}>
-        ABORT_MISSION
+      <Button variant="ghost" className="mt-8 text-muted-foreground hover:text-destructive text-xs font-mono min-h-[44px] px-4" onClick={onExit}>
+        EXIT
       </Button>
 
       {/* Decorative Background Elements */}
