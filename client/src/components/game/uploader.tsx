@@ -110,11 +110,11 @@ export function Uploader({ onStart }: UploaderProps) {
 
       <Card className="w-full p-6 bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg shadow-primary/5">
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-            <label className="text-sm font-medium font-mono text-primary">
+          <div className="flex justify-between items-center gap-2">
+            <label className="text-sm font-medium font-mono text-primary truncate">
               &gt; INPUT_STREAM
             </label>
-            <div className="flex flex-row gap-2 w-auto">
+            <div className="flex flex-row gap-2 w-auto shrink-0">
               <Button
                 variant="ghost"
                 size="sm"
