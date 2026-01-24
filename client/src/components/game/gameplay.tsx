@@ -891,7 +891,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={
                       phase === "retry"
-                        ? "Type the correct answer..."
+                        ? (isShowingGhost ? "" : "Type the correct answer...")
                         : (isShowingGhost ? "" : (isTouchDevice ? "Type... (hold PEEK to see)" : "Type... (SHIFT+SPACE to peek)"))
                     }
                     className={`h-16 text-lg md:text-xl font-mono bg-black/50 focus:ring-primary/30 ${
