@@ -451,15 +451,11 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       setProgressivePhase("levelIntro");
       if (!isMuted) sounds.success();
     } else {
-      // End the game - calculate final score
-      const totalTestedNodes = results.filter(r => !r.isTitle).length;
-      const totalPossiblePoints = totalTestedNodes * 100;
-      const currentPoints = results.reduce((acc, res) => res.isTitle ? acc : acc + res.score, 0);
+      // End the game - calculate final score (sum of all node scores)
+      const runningScore = results.reduce((acc, res) => res.isTitle ? acc : acc + res.score, 0);
       const allPerfect = results.filter(r => !r.isTitle).every(res => res.accuracy === 100 && !res.usedCheat && !res.wasRetried);
       
-      let finalScore = totalPossiblePoints > 0 
-        ? Math.round((currentPoints / totalPossiblePoints) * 100000)
-        : 0;
+      let finalScore = Math.round(runningScore);
       
       // Ensure 100,000 is ONLY possible for perfection
       if (finalScore >= 100000 && !allPerfect) {
