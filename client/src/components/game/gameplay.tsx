@@ -894,7 +894,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                         ? (isShowingGhost ? "" : "Type the correct answer...")
                         : (isShowingGhost ? "" : (isTouchDevice ? "Type... (hold PEEK to see)" : "Type... (SHIFT+SPACE to peek)"))
                     }
-                    className={`h-16 text-lg md:text-xl font-mono bg-black/50 focus:ring-primary/30 ${
+                    className={`h-16 text-lg md:text-xl font-mono bg-black/50 focus:ring-primary/30 pr-16 ${
                       phase === "retry" ? "border-orange-500/50" : "border-primary/50"
                     }`}
                     autoComplete="off"
