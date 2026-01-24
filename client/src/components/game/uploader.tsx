@@ -168,7 +168,7 @@ Hold SHIFT+SPACE to peek at any level (30% penalty)
 > FORMATTING TIPS:
 Use tabs or 4 spaces for indentation
 Prefixes like I. A. 1. are auto-detected`}
-            className="min-h-[250px] sm:min-h-[300px] font-mono text-base sm:text-sm bg-black/40 border-primary/20 focus:border-primary/50 resize-y"
+            className="min-h-[250px] sm:min-h-[300px] font-mono text-base sm:text-sm bg-black/60 border-primary/30 focus:border-primary/50 resize-y text-primary/90 placeholder:text-muted-foreground/50 selection:bg-primary/20"
             spellCheck={false}
           />
 
