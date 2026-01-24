@@ -538,7 +538,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       </div>
 
       {/* Main Game Area */}
-      <div className="flex-1 w-full flex flex-col justify-center items-center relative z-10 gap-8">
+      <div className="flex-1 w-full flex flex-col justify-start items-center relative z-10 gap-8 pt-8">
         
         {/* Output Log - hidden during level intro for fresh start */}
         <div className={`w-full max-w-2xl space-y-2 transition-opacity duration-300 ${
