@@ -52,6 +52,23 @@ function App() {
   };
 
   const handleRestart = () => {
+    // Restart with previous nodes and level
+    if (gameState.nodes.length > 0) {
+      handleStart(gameState.nodes, gameState.level);
+    } else {
+      // Fallback to idle if no nodes
+      setGameState({
+        nodes: [],
+        currentIndex: 0,
+        score: 0,
+        results: [],
+        status: "idle",
+        level: 1
+      });
+    }
+  };
+
+  const handleHome = () => {
     setGameState({
       nodes: [],
       currentIndex: 0,
@@ -74,7 +91,7 @@ function App() {
           nodes={gameState.nodes}
           level={gameState.level}
           onComplete={handleComplete}
-          onExit={handleRestart}
+          onExit={handleHome}
         />
       )}
 
@@ -84,7 +101,7 @@ function App() {
           results={gameState.results}
           nodes={gameState.nodes}
           onRestart={handleRestart}
-          onHome={handleRestart}
+          onHome={handleHome}
         />
       )}
 
