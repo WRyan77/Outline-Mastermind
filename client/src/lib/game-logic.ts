@@ -125,12 +125,8 @@ export const parseOutline = (text: string): OutlineNode[] => {
   });
 };
 
-export const calculateScore = (target: string, input: string, timeTakenMs: number, maxTimeMs: number): { score: number; accuracy: number } => {
+export const calculateAccuracy = (target: string, input: string): number => {
   // Remove the prefix (e.g., "I. ", "A. ", "1. ", "a. ") from the target before comparing
-  // but only if it's not a title.
-  // Note: The getPrefix function in the UI handles the visual prefix.
-  // The actual node.text might already contain it if the user pasted it with prefixes.
-  // We want to be lenient and compare just the core content.
   const cleanTarget = target.replace(/^[IVXLCDM]+\.\s*|^[A-Z]\.\s*|^\d+\.\s*|^[a-z]\.\s*/i, "").trim();
   const cleanInput = input.replace(/^[IVXLCDM]+\.\s*|^[A-Z]\.\s*|^\d+\.\s*|^[a-z]\.\s*/i, "").trim();
 
@@ -138,21 +134,10 @@ export const calculateScore = (target: string, input: string, timeTakenMs: numbe
   const maxLength = Math.max(cleanTarget.length, cleanInput.length);
   
   // Prevent divide by zero for empty strings
-  if (maxLength === 0) return { score: 100, accuracy: 100 };
+  if (maxLength === 0) return 100;
 
   const accuracy = Math.max(0, ((maxLength - distance) / maxLength) * 100);
-  
-  // Time bonus: 20% of score is based on speed.
-  const timeRatio = Math.min(1, Math.max(0, 1 - (timeTakenMs / (maxTimeMs * 1.5))));
-  const timeBonus = timeRatio * 20; 
-
-  //Weighted score calculation: Accuracy (80%) + Time Bonus (20%)
-  const weightedScore = (accuracy * 0.8) + (timeBonus * 0.2);
-  
-  return {
-    score: Math.round(weightedScore * 100) / 100, // Keep some precision for better accumulation
-    accuracy: Math.round(accuracy),
-  };
+  return Math.round(accuracy);
 };
 
 export const getMemorizeTimeForLevel = (level: number, textLength: number): number => {

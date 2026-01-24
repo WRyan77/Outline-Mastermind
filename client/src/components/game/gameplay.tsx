@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { OutlineNode, calculateScore, getMemorizeTimeForLevel } from "@/lib/game-logic";
+import { OutlineNode, calculateAccuracy, getMemorizeTimeForLevel } from "@/lib/game-logic";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
@@ -310,6 +310,10 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
   // Detect if device is touch-enabled
   const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 
+  // Calculate total tested nodes (excluding titles) for per-node scoring
+  const totalTestedNodes = nodes.filter(n => !n.isTitle).length;
+  const pointsPerNode = totalTestedNodes > 0 ? 100000 / totalTestedNodes : 0;
+
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     
@@ -321,7 +325,10 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     if (!currentNode) return;
     
     const timeTaken = Date.now() - startTime;
-    let { score, accuracy } = calculateScore(currentNode.text, input, timeTaken, maxTime);
+    const accuracy = calculateAccuracy(currentNode.text, input);
+    
+    // Calculate score: (accuracy / 100) * points available for this node
+    let score = (accuracy / 100) * pointsPerNode;
     
     // Apply penalties
     // 1. Peek penalty: reduce score by 30% if peek was used on this node
@@ -333,6 +340,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     if (isRetryAttempt) {
       score = score * 0.5;
     }
+    
+    // Round to whole number
+    score = Math.round(score);
     
     // If this is NOT a retry attempt and accuracy is below 90%, trigger retry flow
     if (!isRetryAttempt && accuracy < 90) {
@@ -406,16 +416,12 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       return;
     }
 
-    const totalTestedNodes = newResults.filter(r => !r.isTitle).length;
-    const totalPossiblePoints = totalTestedNodes * 100;
-    const currentPoints = newResults.reduce((acc, res) => res.isTitle ? acc : acc + res.score, 0);
+    // Calculate running total score (sum of all node scores)
+    const runningScore = newResults.reduce((acc, res) => res.isTitle ? acc : acc + res.score, 0);
     const allPerfect = newResults.filter(r => !r.isTitle).every(res => res.accuracy === 100 && !res.usedCheat && !res.wasRetried);
     
-    let finalScore = totalPossiblePoints > 0 
-      ? Math.round((currentPoints / totalPossiblePoints) * 100000)
-      : 0;
-      
     // Ensure 100,000 is ONLY possible for perfection
+    let finalScore = Math.round(runningScore);
     if (finalScore >= 100000 && !allPerfect) {
       finalScore = 99999;
     }
@@ -425,7 +431,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       setCurrentIndex(prev => prev + 1);
       setPhase(level >= 6 ? "recall" : "memorize");
       setInput("");
-      setTotalScore(finalScore);
+      setTotalScore(runningScore);
       setUsedCheatOnCurrentNode(false);
       setIsShowingGhost(false);
       setIsRetryAttempt(false);
