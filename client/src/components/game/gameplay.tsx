@@ -323,13 +323,18 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     const timeTaken = Date.now() - startTime;
     let { score, accuracy } = calculateScore(currentNode.text, input, timeTaken, maxTime);
     
-    // Apply cheat penalty: reduce score by 30% if cheat was used on this node
+    // Apply penalties
+    // 1. Peek penalty: reduce score by 30% if peek was used on this node
     if (usedCheatOnCurrentNode) {
-      score = Math.round(score * 0.7);
+      score = score * 0.7;
+    }
+    
+    // 2. Retry penalty: if this is a retry attempt, reduce score by 50%
+    if (isRetryAttempt) {
+      score = score * 0.5;
     }
     
     // If this is NOT a retry attempt and accuracy is below 90%, trigger retry flow
-    // Don't record the failed attempt - only the retry will be recorded
     if (!isRetryAttempt && accuracy < 90) {
       // Play failure sound and show correct answer
       if (!isMuted) sounds.failure();
@@ -402,11 +407,15 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     }
 
     // Standard mode logic
-    const totalPossiblePoints = nodes.length * 100;
-    const currentPoints = newResults.reduce((acc, res) => acc + res.score, 0);
-    const allPerfect = newResults.every(res => res.accuracy === 100 && !res.usedCheat && !res.wasRetried);
+    const totalTestedNodes = newResults.filter(r => !r.isTitle).length;
+    const totalPossiblePoints = totalTestedNodes * 100;
+    const currentPoints = newResults.reduce((acc, res) => res.isTitle ? acc : acc + res.score, 0);
+    const allPerfect = newResults.filter(r => !r.isTitle).every(res => res.accuracy === 100 && !res.usedCheat && !res.wasRetried);
     
-    let finalScore = Math.round((currentPoints / totalPossiblePoints) * 100000);
+    let finalScore = totalPossiblePoints > 0 
+      ? Math.round((currentPoints / totalPossiblePoints) * 100000)
+      : 0;
+      
     if (!allPerfect && finalScore >= 100000) {
       finalScore = 99999;
     }

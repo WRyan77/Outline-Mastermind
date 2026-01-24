@@ -146,13 +146,11 @@ export const calculateScore = (target: string, input: string, timeTakenMs: numbe
   const timeRatio = Math.min(1, Math.max(0, 1 - (timeTakenMs / (maxTimeMs * 1.5))));
   const timeBonus = timeRatio * 20; 
 
-  // Weighted score calculation
-  const weightedScore = (accuracy * 8) + (timeBonus * 10);
+  //Weighted score calculation: Accuracy (80%) + Time Bonus (20%)
+  const weightedScore = (accuracy * 0.8) + (timeBonus * 0.2);
   
-  // High score logic: To get 100,000 total, each node must be 100% accuracy.
-  // We'll return the raw weighted score, but the final calculation in Gameplay will normalize it.
   return {
-    score: Math.round(weightedScore),
+    score: weightedScore, // Return as float for more precise calculation in Gameplay
     accuracy: Math.round(accuracy),
   };
 };
