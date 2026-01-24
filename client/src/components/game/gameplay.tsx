@@ -453,6 +453,15 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
     }
   };
   
+  // Handle repeating the last level played
+  const handleRepeatLevel = () => {
+    // Clear results for the current hierarchy level to allow a clean restart of just this level
+    setResults(prev => prev.filter(r => r.hierarchyLevel !== currentHierarchyLevel));
+    setProgressiveIndexInLevel(0);
+    setProgressivePhase("levelIntro");
+    if (!isMuted) sounds.transition();
+  };
+
   // Start playing from level intro
   const handleStartLevel = () => {
     setProgressivePhase("playing");
@@ -814,23 +823,33 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
                 </div>
               </div>
 
-              <Button
-                onClick={handleProgressiveContinue}
-                className={`font-mono ${
-                  levelAccuracy >= 95 && findNextNonEmptyLevel(currentHierarchyLevel) !== -1
-                    ? 'bg-green-500 hover:bg-green-600 text-white'
-                    : 'bg-primary hover:bg-primary/90'
-                }`}
-                data-testid="button-progressive-continue"
-              >
-                {(() => {
-                  const nextLvl = findNextNonEmptyLevel(currentHierarchyLevel);
-                  if (levelAccuracy >= 95 && nextLvl !== -1) {
-                    return `ADVANCE TO ${getHierarchyLabel(nextLvl)}`;
-                  }
-                  return 'VIEW RESULTS';
-                })()}
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Button
+                  onClick={handleRepeatLevel}
+                  variant="outline"
+                  className="font-mono border-primary/20 hover:border-primary/50"
+                  data-testid="button-repeat-level"
+                >
+                  REPEAT LAST LEVEL
+                </Button>
+                <Button
+                  onClick={handleProgressiveContinue}
+                  className={`font-mono ${
+                    levelAccuracy >= 95 && findNextNonEmptyLevel(currentHierarchyLevel) !== -1
+                      ? 'bg-green-500 hover:bg-green-600 text-white'
+                      : 'bg-primary hover:bg-primary/90'
+                  }`}
+                  data-testid="button-progressive-continue"
+                >
+                  {(() => {
+                    const nextLvl = findNextNonEmptyLevel(currentHierarchyLevel);
+                    if (levelAccuracy >= 95 && nextLvl !== -1) {
+                      return `ADVANCE TO ${getHierarchyLabel(nextLvl)}`;
+                    }
+                    return 'VIEW RESULTS';
+                  })()}
+                </Button>
+              </div>
             </motion.div>
           )}
 
