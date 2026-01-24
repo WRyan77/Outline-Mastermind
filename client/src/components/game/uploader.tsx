@@ -184,13 +184,6 @@ Prefixes like I. A. 1. are auto-detected`}
           </div>
         </div>
       </Card>
-      
-      <div className="w-full text-center text-xs font-mono text-muted-foreground opacity-50">
-        <div>
-          <span className="block text-primary mb-1"><FileText className="w-4 h-4 mx-auto"/></span>
-          RECALL
-        </div>
-      </div>
     </div>
   );
 }
