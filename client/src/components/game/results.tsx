@@ -82,15 +82,15 @@ export function Results({ score, results, nodes, onRestart, onHome }: ResultsPro
         <h1 className="text-4xl font-bold font-mono text-foreground">MISSION_COMPLETE</h1>
         
         {/* Leaderboard Section */}
-        <div className="mt-6 mb-8 bg-card/30 p-4 rounded-lg border border-primary/20 backdrop-blur-sm max-w-md mx-auto">
+        <div className="mt-6 mb-8 bg-card/30 p-4 rounded-lg border border-primary/20 backdrop-blur-sm max-w-xl mx-auto">
           <h3 className="text-xs font-mono text-primary mb-3 uppercase tracking-widest">Global_High_Scores</h3>
           <div className="space-y-2">
             {leaderboard?.map((entry, i) => (
-              <div key={i} className="flex justify-between items-center text-sm font-mono border-b border-white/5 pb-1">
-                <span className="text-muted-foreground truncate max-w-[180px] text-left">
+              <div key={i} className="flex justify-between items-center text-sm font-mono border-b border-white/5 pb-1 gap-4">
+                <span className="text-muted-foreground text-left flex-1">
                   {i + 1}. {entry.outlineName}
                 </span>
-                <span className="text-primary font-bold">{entry.score.toLocaleString()}</span>
+                <span className="text-primary font-bold shrink-0">{entry.score.toLocaleString()}</span>
               </div>
             ))}
           </div>
