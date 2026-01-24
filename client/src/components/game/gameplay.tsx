@@ -406,7 +406,6 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       return;
     }
 
-    // Standard mode logic
     const totalTestedNodes = newResults.filter(r => !r.isTitle).length;
     const totalPossiblePoints = totalTestedNodes * 100;
     const currentPoints = newResults.reduce((acc, res) => res.isTitle ? acc : acc + res.score, 0);
@@ -416,7 +415,8 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       ? Math.round((currentPoints / totalPossiblePoints) * 100000)
       : 0;
       
-    if (!allPerfect && finalScore >= 100000) {
+    // Ensure 100,000 is ONLY possible for perfection
+    if (finalScore >= 100000 && !allPerfect) {
       finalScore = 99999;
     }
 
@@ -454,7 +454,9 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
       let finalScore = totalPossiblePoints > 0 
         ? Math.round((currentPoints / totalPossiblePoints) * 100000)
         : 0;
-      if (!allPerfect && finalScore >= 100000) {
+      
+      // Ensure 100,000 is ONLY possible for perfection
+      if (finalScore >= 100000 && !allPerfect) {
         finalScore = 99999;
       }
       

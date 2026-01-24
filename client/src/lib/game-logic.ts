@@ -150,7 +150,7 @@ export const calculateScore = (target: string, input: string, timeTakenMs: numbe
   const weightedScore = (accuracy * 0.8) + (timeBonus * 0.2);
   
   return {
-    score: weightedScore, // Return as float for more precise calculation in Gameplay
+    score: Math.round(weightedScore * 100) / 100, // Keep some precision for better accumulation
     accuracy: Math.round(accuracy),
   };
 };
