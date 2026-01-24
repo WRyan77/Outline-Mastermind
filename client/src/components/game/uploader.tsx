@@ -100,15 +100,36 @@ export function Uploader({ onStart }: UploaderProps) {
             <label className="text-sm font-medium font-mono text-primary">
               &gt; INPUT_STREAM
             </label>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={loadSample}
-              className="text-xs font-mono text-muted-foreground hover:text-primary"
-            >
-              <FileText className="w-3 h-3 mr-2" />
-              LOAD_SAMPLE_DATA
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                className="text-xs font-mono text-muted-foreground hover:text-primary"
+                data-testid="button-upload-outline"
+              >
+                <Upload className="w-3 h-3 mr-2" />
+                {isUploading ? "READING..." : "UPLOAD_DATA"}
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleFileUpload}
+                  accept=".txt"
+                  className="hidden"
+                />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={loadSample}
+                className="text-xs font-mono text-muted-foreground hover:text-primary"
+                data-testid="button-load-sample"
+              >
+                <FileText className="w-3 h-3 mr-2" />
+                LOAD_SAMPLE_DATA
+              </Button>
+            </div>
           </div>
           
           <Textarea
@@ -164,22 +185,7 @@ Prefixes like I. A. 1. are auto-detected`}
         </div>
       </Card>
       
-      <div className="grid grid-cols-2 gap-4 w-full text-center text-xs font-mono text-muted-foreground opacity-50">
-        <button 
-          onClick={() => fileInputRef.current?.click()}
-          className="flex flex-col items-center gap-1 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
-          disabled={isUploading}
-        >
-          <span className="block text-primary"><Upload className="w-4 h-4"/></span>
-          {isUploading ? "READING..." : "UPLOAD"}
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            accept=".txt"
-            className="hidden"
-          />
-        </button>
+      <div className="w-full text-center text-xs font-mono text-muted-foreground opacity-50">
         <div>
           <span className="block text-primary mb-1"><FileText className="w-4 h-4 mx-auto"/></span>
           RECALL
