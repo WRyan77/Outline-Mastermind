@@ -542,7 +542,7 @@ export function Gameplay({ nodes, level, onComplete, onExit }: GameplayProps) {
         
         {/* Output Log - hidden during level intro for fresh start */}
         <div className={`w-full max-w-2xl space-y-2 transition-opacity duration-300 ${
-          isProgressiveMode && progressivePhase === "levelIntro" ? "opacity-0" : "opacity-60"
+          isProgressiveMode && progressivePhase === "levelIntro" ? "opacity-0" : "opacity-100"
         }`}>
           <AnimatePresence>
             {(() => {
