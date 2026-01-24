@@ -114,17 +114,19 @@ export function Uploader({ onStart }: UploaderProps) {
             <label className="text-sm font-medium font-mono text-primary">
               &gt; INPUT_STREAM
             </label>
-            <div className="flex flex-col xs:flex-row gap-2 w-full sm:w-auto">
+            <div className="flex flex-row gap-2 w-auto">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="text-xs font-mono text-muted-foreground hover:text-primary min-h-[44px] justify-center"
+                className="text-xs font-mono text-muted-foreground hover:text-primary min-h-[44px] px-2 sm:px-3"
                 data-testid="button-upload-outline"
               >
-                <Upload className="w-4 h-4 mr-2" />
-                {isUploading ? "READING..." : "UPLOAD"}
+                <Upload className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">
+                  {isUploading ? "READING..." : "UPLOAD"}
+                </span>
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -137,11 +139,11 @@ export function Uploader({ onStart }: UploaderProps) {
                 variant="ghost"
                 size="sm"
                 onClick={loadSample}
-                className="text-xs font-mono text-muted-foreground hover:text-primary min-h-[44px] justify-center"
+                className="text-xs font-mono text-muted-foreground hover:text-primary min-h-[44px] px-2 sm:px-3"
                 data-testid="button-load-sample"
               >
-                <FileText className="w-4 h-4 mr-2" />
-                SAMPLE
+                <FileText className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">SAMPLE</span>
               </Button>
             </div>
           </div>
