@@ -96,30 +96,17 @@ export function Uploader({ onStart }: UploaderProps) {
 
       <Card className="w-full p-6 bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg shadow-primary/5">
         <div className="space-y-4">
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-between items-center">
-              <label className="text-sm font-medium font-mono text-primary">
-                &gt; INPUT_STREAM
-              </label>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={loadSample}
-                className="text-xs font-mono text-muted-foreground hover:text-primary"
-                data-testid="button-load-sample"
-              >
-                <FileText className="w-3 h-3 mr-2" />
-                LOAD_SAMPLE_DATA
-              </Button>
-            </div>
-            
-            <div className="flex justify-center">
+          <div className="flex justify-between items-center">
+            <label className="text-sm font-medium font-mono text-primary">
+              &gt; INPUT_STREAM
+            </label>
+            <div className="flex gap-2">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="text-xs font-mono text-muted-foreground hover:text-primary border border-primary/10 bg-primary/5 px-4"
+                className="text-xs font-mono text-muted-foreground hover:text-primary"
                 data-testid="button-upload-outline"
               >
                 <Upload className="w-3 h-3 mr-2" />
@@ -131,6 +118,16 @@ export function Uploader({ onStart }: UploaderProps) {
                   accept=".txt"
                   className="hidden"
                 />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={loadSample}
+                className="text-xs font-mono text-muted-foreground hover:text-primary"
+                data-testid="button-load-sample"
+              >
+                <FileText className="w-3 h-3 mr-2" />
+                LOAD_SAMPLE_DATA
               </Button>
             </div>
           </div>
@@ -188,7 +185,12 @@ Prefixes like I. A. 1. are auto-detected`}
         </div>
       </Card>
       
-      {/* No Recall Button below */}
+      <div className="w-full text-center text-xs font-mono text-muted-foreground opacity-50">
+        <div>
+          <span className="block text-primary mb-1"><FileText className="w-4 h-4 mx-auto"/></span>
+          RECALL
+        </div>
+      </div>
     </div>
   );
 }
